@@ -203,6 +203,8 @@ async function handleCore(request, env = {}, opts = {}) {
     if (asked || path === '/nl') Object.assign(headers, { 'set-cookie': langCookie(lang), 'cache-control': 'private, max-age=300' });
     return html(homePage({ origin, prices: priceTable(providers), size: DEFAULT_SIZE, lang }), 200, headers);
   }
+  // Liveness for uptime probes: no key, no database read, so it stays up when D1 is slow.
+  if (request.method === 'GET' && path === '/health') return json(200, { status: 'ok' });
   if (request.method === 'GET' && path === '/robots.txt') {
     return new Response(robotsTxt(), { headers: { 'content-type': 'text/plain', 'cache-control': 'public, max-age=3600' } });
   }
