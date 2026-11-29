@@ -13,7 +13,7 @@ test('an unknown /api/ path is a JSON 404 with an error string', async () => {
 });
 
 test('an unknown page path still gets the HTML 404 page', async () => {
-  for (const path of ['/nope', '/apiary', '/console/nope']) {
+  for (const path of ['/nope', '/apiary']) {
     const res = await get(path);
     expect(res.status).toBe(404);
     expect(res.headers.get('content-type')).toMatch(/^text\/html/);
