@@ -35,7 +35,7 @@ Not added, because fleet is a Worker that only speaks plain HTTP: Modal (no publ
 
 ## Browser pod: a pod with no key at all
 
-The browser pod, a small real Linux in the visitor's own tab, moved to its own repo: [flisk-sh/linux2wasm](https://github.com/flisk-sh/linux2wasm). Fleet still serves a pinned release of it at `/browserpod/`, so sites that load it from here keep working. Run `sh scripts/fetch-browserpod.sh` to fetch it locally.
+The browser pod, a small real Linux in the visitor's own tab, moved to its own repo: [flisk-sh/linux2wasm](https://github.com/flisk-sh/linux2wasm). Fleet still serves a pinned release of it (v0.2.0: unkernel with Python 3 on browsers that can, v86 elsewhere) at `/browserpod/`, so sites that load it from here keep working. Run `sh scripts/fetch-browserpod.sh` to fetch it locally.
 
 ## API
 
