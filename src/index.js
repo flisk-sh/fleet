@@ -155,7 +155,17 @@ async function tryPod(request, env, login, providers, fetchImpl, waitUntil = nul
 const BROWSER_ORIGINS = new Set(['https://practice.flisk.si']);
 const corsPath = (path) => path === '/v1/pods' || path.startsWith('/v1/pods/');
 
+// A plain-HTTP request is sent to the same address on https (path and query kept). Local development hosts stay on http.
+export function httpsRedirect(rawUrl) {
+  const u = new URL(rawUrl);
+  if (u.protocol !== 'http:' || isLocalHost(u.hostname)) return null;
+  u.protocol = 'https:';
+  return new Response(null, { status: 301, headers: { location: u.href } });
+}
+
 async function route(request, env = {}, opts = {}) {
+  const plain = httpsRedirect(request.url);
+  if (plain) return plain;
   const origin = request.headers.get('origin') || '';
   const path = new URL(request.url).pathname.replace(/\/+$/, '');
   if (!BROWSER_ORIGINS.has(origin) || !corsPath(path)) return handleCore(request, env, opts);
