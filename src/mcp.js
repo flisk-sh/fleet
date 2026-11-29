@@ -1,6 +1,8 @@
 // MCP over HTTP (JSON-RPC, one request per POST). The tools call the same code as the HTTP API.
 import { createPod, readFile, runPod, stopPod, writeFile } from './route.js';
 
+export const SERVER_INFO = { name: 'fleet', version: '0.2.0' };
+
 export const TOOLS = [
   {
     name: 'pod_create',
@@ -79,7 +81,7 @@ export async function handleMcp(message, providers, keys, ctx) {
     return reply(id, {
       protocolVersion: params?.protocolVersion || '2025-03-26',
       capabilities: { tools: {} },
-      serverInfo: { name: 'fleet', version: '0.2.0' },
+      serverInfo: SERVER_INFO,
     });
   }
   if (method === 'notifications/initialized') return null;

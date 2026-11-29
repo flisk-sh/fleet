@@ -2,6 +2,7 @@ import { traced } from './trace.js';
 import { PROVIDERS } from './providers/index.js';
 import { createPod, publicUrl, readFile, runPod, stopPod, priceTable, writeFile, DEFAULT_SIZE } from './route.js';
 import { handleMcp } from './mcp.js';
+import { SERVER_CARD_PATHS, serverCardJson } from './server-card.js';
 import { bearer, githubAuthorizeUrl, githubLogin } from './auth.js';
 import { esc, homePage, messagePage, notFoundPage, shell } from './page.js';
 import { LANGS, langCookie, pickLang } from './i18n.js';
@@ -219,6 +220,7 @@ async function handleCore(request, env = {}, opts = {}) {
     return new Response(robotsTxt(), { headers: { 'content-type': 'text/plain', 'cache-control': 'public, max-age=3600' } });
   }
   if (request.method === 'GET' && path === '/.well-known/security.txt') return new Response(securityTxt(), { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
+  if (request.method === 'GET' && SERVER_CARD_PATHS.includes(path)) return new Response(serverCardJson(origin), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' } });
   if (request.method === 'GET' && path === '/sitemap.xml') return new Response(sitemapXml(), { headers: { 'content-type': 'application/xml', 'cache-control': 'public, max-age=3600' } });
   if (request.method === 'GET' && path === '/llms.txt') return new Response(llmsTxt(), { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' } });
   if (request.method === 'GET' && /^\/(icon\.svg|favicon\.ico|apple-touch-icon\.png|icon-512\.png|og\.png)$/.test(path)) return assetResponse(path.slice(1));
