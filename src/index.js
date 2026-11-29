@@ -366,6 +366,8 @@ async function handleCore(request, env = {}, opts = {}) {
 
   // ---- API and MCP
   const isApi = path === '/mcp' || path.startsWith('/v1/');
+  // JSON callers under /api get a JSON error, not the browser page.
+  if (!isApi && (path === '/api' || path.startsWith('/api/'))) return json(404, { error: 'not found' });
   if (!isApi) return html(notFoundPage(), 404);
 
   // A trusted site (chat.flisk.si) signs users in itself and calls the API for them: the shared secret plus
