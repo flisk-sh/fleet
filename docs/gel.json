@@ -24,7 +24,7 @@
       "result": "bench/next-cta-rendered.json"
     }
   },
-  "status": "active",
+  "status": "experimental",
   "owner": "@odykyi",
   "repo_health": {
     "inherit": [
