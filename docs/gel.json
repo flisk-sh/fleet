@@ -18,7 +18,10 @@
     "worker-request-budget": "report",
     "curl-https-only": "report",
     "log-injection": "report",
-    "risk-history": "report"
+    "risk-history": "report",
+    "worker-site-hygiene": "report",
+    "package-metadata": "report",
+    "wrangler-observability": "report"
   },
   "next_cta": {
     "rendered": {
