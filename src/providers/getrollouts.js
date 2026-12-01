@@ -11,6 +11,8 @@ export default e2bLike('getrollouts.dev', {
   keyHeader: 'X-Getrollouts-Key',
   working: '2026-12-01', // real account run with fleet's calls: start, run with env/cwd, exit code, files, timeout (exit 124), info, stop, stop again (404), public pod with autoPause/autoResume and its URL without a token
   priceSource: 'https://getrollouts.dev/#pricing',
+  // Third-party facts for the /podlytics Isolation & state tab (tier: 1 microVM, 2 gVisor, 3 container). The vendor's own pages.
+  reference: { tier: 1, gpu: false, byoc: null, rate: { cpu: 0.04, mem: 0.013, mode: 'wall' }, isolation: 'Firecracker microVM', persistence: 'Pause/resume (E2B API); paused sandboxes free for up to 30 days', billing: 'Wall-clock vCPU + RAM per second, no monthly fee', cold: 'Vendor: about 0.3 s create (own measurement, 2026-12-01)' },
   note: 'E2B-compatible; memory is set by the template, not by fleet. Trial accounts: 1 h sessions, 5 sandboxes, 2 vCPU until the first top-up.',
   price: (size) => (size.cpu > 8 || size.ram > 16 ? null : Math.round((size.cpu * CPU_HOUR + size.ram * GIB_HOUR) * 1000) / 1000),
   facts: {

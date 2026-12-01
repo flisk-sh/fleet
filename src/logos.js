@@ -1,5 +1,6 @@
 // Provider logos: the provider's real mark (see logo-images.js), or a plain letter tile for providers with no official mark.
 import { LOGO_IMAGES } from './logo-images.js';
+import { PROVIDERS } from './providers/index.js';
 
 // Some marks are white on transparent, so they sit on a dark tile.
 const TILE = { isorun: '#ecebe6', freestyle: '#ecebe6', tensorlake: '#ecebe6', langsmith: '#ecebe6', blaxel: '#ecebe6', e2b: '#ecebe6', vercel: '#ecebe6', upstash: '#ecebe6', railway: '#ecebe6' };
@@ -22,7 +23,7 @@ export function providerTag(id, label = id, px = 18) {
 
 export function logoSvg(id, label = id, px = 34) {
   const alt = `${esc(label)} logo`;
-  const src = LOGO_IMAGES[id];
+  const src = LOGO_IMAGES[id] || PROVIDERS[id]?.logo; // a provider's own file may carry its mark: logo: 'data:image/png;base64,...'
   if (src) {
     const bg = TILE[id] ? `background:${TILE[id]};` : '';
     return `<img class="plogo" src="${src}" width="${px}" height="${px}" alt="${alt}" style="${bg}border-radius:8px;object-fit:contain;padding:${TILE[id] ? 4 : 0}px">`;

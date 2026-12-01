@@ -68,6 +68,12 @@ async function scan(env, now) {
   return out;
 }
 
+// A provider's own `reference` (in its file) wins; the older rows in reference.js are the fallback until they move.
+const refOf = (id, p) => {
+  const r = p.reference || REFERENCE[id];
+  return r ? { ...r, tierName: REFERENCE_TIERS[r.tier], scen: scenarios(r.rate) } : null;
+};
+
 export function podlyticsData(providers, stats = {}) {
   let spare = 0;
   return Object.entries(providers)
@@ -87,7 +93,7 @@ export function podlyticsData(providers, stats = {}) {
       minimum: p.facts.minimum || 0,
       hourly: PL_SIZES.map((s) => p.price(s)),
       stats: stats[id] || {},
-      ref: REFERENCE[id] ? { ...REFERENCE[id], tierName: REFERENCE_TIERS[REFERENCE[id].tier], scen: scenarios(REFERENCE[id].rate) } : null,
+      ref: refOf(id, p),
     }));
 }
 

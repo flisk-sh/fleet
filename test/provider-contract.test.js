@@ -29,6 +29,13 @@ describe.each(real)('provider %s', (id, p) => {
     expect(typeof f.billing).toBe('string');
     expect(f.source).toMatch(/^https:\/\//);
   });
+  test('an optional logo and reference in the file have the shape the pages read', () => {
+    if (p.logo) expect(p.logo).toMatch(/^data:image\/(png|svg\+xml|webp|jpeg);base64,/);
+    if (p.reference) {
+      expect([1, 2, 3]).toContain(p.reference.tier);
+      for (const k of ['isolation', 'persistence', 'billing']) expect(typeof p.reference[k]).toBe('string');
+    }
+  });
   test('working is a date and blocked says why', () => {
     if (p.working) expect(p.working).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     if (p.blocked) {

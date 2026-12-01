@@ -4,33 +4,17 @@ One API for every agent pod. A pod is a Linux machine your agent can run command
 
 Fleet starts each pod on the cheapest sandbox provider you have a key for, and moves to the next one when a provider fails. You bring your own provider accounts: connect each one once in the cabinet (fleet keeps the key encrypted), or send its key with each call.
 
-Status: beta, live at https://fleet.flisk.si. Sign in with GitHub to reach the cabinet: up to 10 named fleet keys, your pods, an overview, providers and docs. Daytona, Blaxel, Upstash Box, Vercel Sandbox, E2B, Freestyle, Tensorlake and getrollouts have been run end to end on a real account. The other ten adapters are written from the providers' public API docs and tested against fake replies only.
+Status: beta, live at https://fleet.flisk.si. Sign in with GitHub to reach the cabinet: up to 10 named fleet keys, your pods, an overview, providers and docs. Providers marked Working on the pricing page have been run end to end on a real account. The others are written from the providers' public API docs and tested against fake replies only.
 
 ## Providers
 
-| Provider | Status | Header for your key | List price, 2 vCPU / 4 GB, per hour | Source |
-|---|---|---|---|---|
-| Daytona | **Working**: run end to end on a real account on 2026-11-12 | `X-Daytona-Key` | $0.166 | https://www.daytona.io/pricing |
-| Upstash Box | **Working**: run end to end on a real account on 2026-11-12 | `X-Upstash-Key` | $0.100 (active CPU) | https://upstash.com/docs/box/overall/pricing |
-| Blaxel | **Working**: run end to end on a real account on 2026-11-12 | `X-Blaxel-Key`: `<workspace>:<API key>` | $0.166 | https://blaxel.ai/pricing |
-| boat | **Blocked**: needs a card (7-day trial, then $20 a month), [help wanted](https://github.com/flisk-sh/fleet/issues/1) | `X-Boat-Key`: `<key>[:<organization>]` | $0.018 | https://docs.boat.dev/pricing |
-| Isorun | **Blocked**: provider down (sign-in failed and its EU runner answered 521, seen 2026-11-13), [help wanted](https://github.com/flisk-sh/fleet/issues/2) | `X-Isorun-Key` | $0.110 | https://docs.isorun.ai/getting-started/pricing |
-| E2B | **Working**: run end to end on a real account on 2026-11-13 (free team: 2 vCPU base template, 1 h sessions) | `X-E2B-Key` | $0.166 | https://e2b.dev/pricing |
-| Hopx | **Blocked**: provider down (API error 526 since 2026-11-12), [help wanted](https://github.com/flisk-sh/fleet/issues/4) | `X-Hopx-Key` | $0.166 | https://hopx.ai/pricing |
-| Runloop | **Blocked**: invitation only (waitlist: support@runloop.ai), and winding down: transition support ends 2026-11-13, [help wanted](https://github.com/flisk-sh/fleet/issues/4) | `X-Runloop-Key` | $0.317 | https://www.runloop.ai/pricing |
-| Vercel Sandbox | **Working**: run end to end on a real account on 2026-11-12 (Hobby: 45-minute sandboxes) | `X-Vercel-Key`: `<token>:<project id>[:<team id>]` | $0.341 at most (CPU billed only while busy) | https://vercel.com/docs/sandbox/pricing |
-| Fly Sprites | **Blocked**: needs a card on accounts whose Fly trial ended, [help wanted](https://github.com/flisk-sh/fleet/issues/4) | `X-Sprites-Key` | $0.164 at most (billed on use) | https://fly.io/pricing |
-| Morph | **Blocked**: needs billing (a new account got 402 payment required, seen 2026-11-13), [help wanted](https://github.com/flisk-sh/fleet/issues/4) | `X-Morph-Key` | $0.100 | https://cloud.morph.so/web/subscribe |
-| Tensorlake | **Working**: run end to end on a real account on 2026-11-13 (free plan) | `X-Tensorlake-Key` | $0.200 (active CPU; free plan caps a sandbox at 1 vCPU / 1 GB) | https://docs.tensorlake.ai/platform/billing.md |
-| Freestyle | **Working**: run end to end on a real account on 2026-11-13 (free plan) | `X-Freestyle-Key` | $0.132 | https://www.freestyle.sh/docs/vms/pricing-and-limits |
-| getrollouts | **Working**: run end to end on a real account on 2026-12-01 (E2B-compatible; trial accounts: 1 h sessions, 2 vCPU until the first top-up) | `X-Getrollouts-Key` | $0.132 | https://getrollouts.dev/#pricing |
-| LangSmith Sandboxes | Untested, [help wanted](https://github.com/flisk-sh/fleet/issues/4) | `X-Langsmith-Key` | $0.189 | https://docs.langchain.com/langsmith/pricing-plans |
+The list, each provider's status, the header for its key, its price and its source are on https://fleet.flisk.si/pricing and in the API (`GET /v1/prices`, no key needed). They are read from each provider's own file in `src/providers/`, so this README does not repeat them and cannot go stale.
 
 Most providers need one API key. Three need more, joined with colons in one header value (the cabinet's Providers page has one input per part): Blaxel `workspace:key`, Vercel `token:projectId[:teamId]`, boat `key[:organization]`.
 
 Working means fleet has started, run commands and files in, and stopped pods on a real account of that provider. **Untested** providers are built from public docs and pass tests against fake replies, so they should work; they wait for a test on a real account (`bun scripts/real-check.mjs`). **Blocked** providers cannot be tested yet: the provider is down, asks for a card, or is invitation only. Have an account at one of them, or want another provider ([#4](https://github.com/flisk-sh/fleet/issues/4))? Help is welcome.
 
-Prices were read on 2026-11-12. You pay each provider directly on your own account; fleet adds nothing.
+You pay each provider directly on your own account; fleet adds nothing.
 
 Not added, because fleet is a Worker that only speaks plain HTTP: Modal (no public HTTP API, its SDKs use gRPC), Northflank (commands only over an HTTP/2 or WebSocket stream), CodeSandbox (its HTTP exec is undocumented) and Cloudflare Sandbox (each user would deploy their own Worker).
 
@@ -139,7 +123,7 @@ A provider is one file. The steps below are also returned by the `provider_add` 
 7. The provider now shows as Untested on the home page, /v1/prices, /pricing, /podlytics and in the cabinet. That is the honest state; do not set working yet.
 8. Run it for real: start a local fleet with bun scripts/dev.mjs and run FLEET_KEY=fleet_... PROVIDER=<id> PROVIDER_KEY=... bun scripts/real-check.mjs http://localhost:8799. It starts a pod, runs with env, cwd and timeout, writes and reads a file, times out a command, stops it and stops it again.
 9. When every step passes, set working: 'YYYY-MM-DD' in the same file. That is the only place the status lives. Paste the real-check table into the pull request and say whether you run the provider.
-10. Optional: a logo in src/logo-images.js (a data URL of the provider's real mark; without one a letter tile shows), and a row in src/reference.js for the /podlytics comparison table.
+10. Optional, in the same file: logo: 'data:image/png;base64,...' (the provider's real mark; without one a letter tile shows) and reference: { tier, gpu, byoc, rate, isolation, persistence, billing, cold } for the /podlytics Isolation & state tab (copy the shape from src/providers/getrollouts.js). The README lists no providers: the pricing page and GET /v1/prices read them from the file.
 11. Open a pull request. After the merge, deploy by hand with bunx wrangler@4 deploy from the fleet checkout. /podlytics is cached for up to 6 hours at the edge, so it can lag behind the deploy.
 
 ## License
