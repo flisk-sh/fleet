@@ -9,7 +9,7 @@ const HELPERS = new Set(['index.js', 'http.js', 'fields.js', 'registry.generated
 const ids = readdirSync(dir)
   .filter((f) => f.endsWith('.js') && !f.endsWith('.test.js') && !HELPERS.has(f))
   .map((f) => f.slice(0, -3))
-  .sort();
+  .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 const bad = ids.filter((id) => !/^[a-z][a-z0-9]*$/.test(id));
 if (bad.length) throw new Error(`provider file names must be lowercase letters and digits: ${bad.join(', ')}`);
 
