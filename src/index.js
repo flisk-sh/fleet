@@ -40,16 +40,22 @@ async function keysFor(request, env, login, providers) {
   return { ...stored, ...providerKeys(request, providers) };
 }
 
-// A trusted site's call: Authorization: Bearer <CHAT_SERVICE_SECRET> and X-On-Behalf-Of: <GitHub login>.
+// A trusted site's call: Authorization: Bearer <service secret> and X-On-Behalf-Of: <GitHub login>.
+// Each site has its own secret: CHAT_SERVICE_SECRET for chat, SERVICE_SECRET_<NAME> (for example SERVICE_SECRET_SHIP) for others,
+// so one site's secret can be rotated or revoked without touching the rest.
 export function serviceAccess(env, request) {
-  const secret = env.CHAT_SERVICE_SECRET;
   const login = (request.headers.get('x-on-behalf-of') || '').trim();
-  if (!secret || secret.length < 32 || !/^[A-Za-z0-9-]{1,39}$/.test(login)) return null;
+  if (!/^[A-Za-z0-9-]{1,39}$/.test(login)) return null;
   const given = bearer(request) || '';
-  if (given.length !== secret.length) return null;
-  let diff = 0;
-  for (let i = 0; i < secret.length; i++) diff |= given.charCodeAt(i) ^ secret.charCodeAt(i);
-  return diff === 0 ? { login, scope: 'full', service: true } : null;
+  let ok = false;
+  for (const [name, secret] of Object.entries(env)) {
+    if (name !== 'CHAT_SERVICE_SECRET' && !/^SERVICE_SECRET_[A-Z0-9_]+$/.test(name)) continue;
+    if (typeof secret !== 'string' || secret.length < 32 || given.length !== secret.length) continue;
+    let diff = 0;
+    for (let i = 0; i < secret.length; i++) diff |= given.charCodeAt(i) ^ secret.charCodeAt(i);
+    if (diff === 0) ok = true;
+  }
+  return ok ? { login, scope: 'full', service: true } : null;
 }
 
 // Provider keys that come with the request.

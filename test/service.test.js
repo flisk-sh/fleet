@@ -62,3 +62,16 @@ describe('trusted site (chat.flisk.si) calls', () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe('a second site has its own service secret', () => {
+  const SHIP = 's'.repeat(48);
+  test('SERVICE_SECRET_SHIP works, the chat secret still works, a wrong or short one does not', async () => {
+    const e = { ...env(), SERVICE_SECRET_SHIP: SHIP };
+    const req = (token) => new Request(`${ORIGIN}/v1/connections`, { headers: { authorization: `Bearer ${token}`, 'x-on-behalf-of': 'octo' } });
+    expect((await handle(req(SHIP), e, { providers })).status).toBe(200);
+    expect((await handle(req(SECRET), e, { providers })).status).toBe(200);
+    expect((await handle(req('x'.repeat(48)), e, { providers })).status).toBe(401);
+    expect((await handle(req(SHIP), env(), { providers })).status).toBe(401);
+    expect((await handle(req(SHIP), { ...env(), SERVICE_SECRET_SHIP: 'short' }, { providers })).status).toBe(401);
+  });
+});
