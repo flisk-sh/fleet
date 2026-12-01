@@ -4,6 +4,7 @@ import isorun from './isorun.js';
 import e2b from './e2b.js';
 import daytona from './daytona.js';
 import anona from './anona.js';
+import getrollouts from './getrollouts.js';
 import hopx from './hopx.js';
 import runloop from './runloop.js';
 import blaxel from './blaxel.js';
@@ -21,4 +22,4 @@ import digitalocean from './digitalocean.js';
 import demo from './demo.js';
 
 // Working: daytona, blaxel. Blocked (cannot be tested yet): see `blocked` in the file. Untested: all the others.
-export const PROVIDERS = { boat, isorun, e2b, daytona, anona, hopx, runloop, blaxel, vercel, sprites, morph, upstash, tensorlake, freestyle, langsmith, paperpod, railway, fleetpod, digitalocean, demo };
+export const PROVIDERS = { boat, isorun, e2b, daytona, anona, getrollouts, hopx, runloop, blaxel, vercel, sprites, morph, upstash, tensorlake, freestyle, langsmith, paperpod, railway, fleetpod, digitalocean, demo };

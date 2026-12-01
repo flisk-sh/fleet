@@ -408,3 +408,22 @@ describe('anona (E2B-compatible gateway, docs.anonalabs.com)', () => {
     expect(anona.keyHeader).toBe('X-Anona-Key');
   });
 });
+
+describe('getrollouts (E2B-compatible, getrollouts.dev)', () => {
+  test('uses its own domain for the API and the sandbox daemon; price', async () => {
+    const getrollouts = (await import('../src/providers/getrollouts.js')).default;
+    const calls = [];
+    const fetchImpl = async (url) => {
+      calls.push(url);
+      return new Response(JSON.stringify({ sandboxID: 'sb7', envdAccessToken: 't' }), { status: 200 });
+    };
+    const made = await getrollouts.create('k', { cpu: 2, ram: 4 }, { fetchImpl });
+    expect(calls[0]).toBe('https://api.getrollouts.dev/v2/sandboxes');
+    expect(made.id).toBe('sb7~t~');
+    await getrollouts.run('k', made.id, 'ls', { fetchImpl }).catch(() => {});
+    expect(calls[1]).toBe('https://49983-sb7.getrollouts.dev/process.Process/Start');
+    expect(getrollouts.keyHeader).toBe('X-Getrollouts-Key');
+    expect(getrollouts.price({ cpu: 2, ram: 4 })).toBe(0.132);
+    expect(getrollouts.price({ cpu: 16, ram: 4 })).toBeNull();
+  });
+});
