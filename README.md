@@ -4,7 +4,7 @@ One API for every agent pod. A pod is a Linux machine your agent can run command
 
 Fleet starts each pod on the cheapest sandbox provider you have a key for, and moves to the next one when a provider fails. You bring your own provider accounts: connect each one once in the cabinet (fleet keeps the key encrypted), or send its key with each call.
 
-Status: beta, live at https://fleet.flisk.si. Sign in with GitHub to reach the cabinet: up to 10 named fleet keys, your pods, an overview, providers and docs. Daytona, Blaxel, Upstash Box, Vercel Sandbox, E2B, Freestyle and Tensorlake have been run end to end on a real account. The other ten adapters are written from the providers' public API docs and tested against fake replies only.
+Status: beta, live at https://fleet.flisk.si. Sign in with GitHub to reach the cabinet: up to 10 named fleet keys, your pods, an overview, providers and docs. Daytona, Blaxel, Upstash Box, Vercel Sandbox, E2B, Freestyle, Tensorlake and getrollouts have been run end to end on a real account. The other ten adapters are written from the providers' public API docs and tested against fake replies only.
 
 ## Providers
 
@@ -23,6 +23,7 @@ Status: beta, live at https://fleet.flisk.si. Sign in with GitHub to reach the c
 | Morph | **Blocked**: needs billing (a new account got 402 payment required, seen 2026-11-13), [help wanted](https://github.com/flisk-sh/fleet/issues/4) | `X-Morph-Key` | $0.100 | https://cloud.morph.so/web/subscribe |
 | Tensorlake | **Working**: run end to end on a real account on 2026-11-13 (free plan) | `X-Tensorlake-Key` | $0.200 (active CPU; free plan caps a sandbox at 1 vCPU / 1 GB) | https://docs.tensorlake.ai/platform/billing.md |
 | Freestyle | **Working**: run end to end on a real account on 2026-11-13 (free plan) | `X-Freestyle-Key` | $0.132 | https://www.freestyle.sh/docs/vms/pricing-and-limits |
+| getrollouts | **Working**: run end to end on a real account on 2026-12-01 (E2B-compatible; trial accounts: 1 h sessions, 2 vCPU until the first top-up) | `X-Getrollouts-Key` | $0.132 | https://getrollouts.dev/#pricing |
 | LangSmith Sandboxes | Untested, [help wanted](https://github.com/flisk-sh/fleet/issues/4) | `X-Langsmith-Key` | $0.189 | https://docs.langchain.com/langsmith/pricing-plans |
 
 Most providers need one API key. Three need more, joined with colons in one header value (the cabinet's Providers page has one input per part): Blaxel `workspace:key`, Vercel `token:projectId[:teamId]`, boat `key[:organization]`.
