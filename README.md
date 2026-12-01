@@ -8,7 +8,7 @@ Status: beta, live at https://fleet.flisk.si. Sign in with GitHub to reach the c
 
 ## Providers
 
-The list, each provider's status, the header for its key, its price and its source are on https://fleet.flisk.si/pricing and in the API (`GET /v1/prices`, no key needed). They are read from each provider's own file in `src/providers/`, so this README does not repeat them and cannot go stale.
+Compare providers and prices at https://fleet.flisk.si/pricing. For each provider's status, the header for its key, its price and its source, use the API (`GET /v1/prices`, no key needed). All of it is read from each provider's own file in `src/providers/`, so this README does not repeat it and cannot go stale.
 
 Most providers need one API key. Three need more, joined with colons in one header value (the cabinet's Providers page has one input per part): Blaxel `workspace:key`, Vercel `token:projectId[:teamId]`, boat `key[:organization]`.
 
