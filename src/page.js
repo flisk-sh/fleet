@@ -240,12 +240,12 @@ ${topbar({ name: 'Fleet', current: meta?.path, nav: fleetNav(lang), sw: fleetSwi
 <footer>
 <div class="foot-grid">
 <div><a class="logo" href="${home}">${FLEET_MARK}fleet</a><div><a class="b inv" href="/console?section=try" style="display:inline-block;margin:0">${s.footTry}</a></div><span class="m" style="color:var(--dim)">${s.footBeta}</span><span class="m" style="color:var(--dim);display:block;margin-top:10px">${s.langLabel}: ${lang === 'en' ? '<b>English</b>' : '<a href="/?lang=en" hreflang="en" lang="en" style="display:inline;padding:0">English</a>'} · ${lang === 'nl' ? '<b>Nederlands</b>' : '<a href="/nl" hreflang="nl" lang="nl" style="display:inline;padding:0">Nederlands</a>'} · ${lang === 'hi' ? '<b>हिन्दी</b>' : '<a href="/hi/" hreflang="hi" lang="hi" style="display:inline;padding:0">हिन्दी</a>'}</span></div>
-<div><span class="m h">${s.footProduct}</span><a href="/pricing">${s.footPricing}</a><a href="/podlytics">Podlytics</a><a href="/docs">Docs</a><a href="/SKILL.md">SKILL.md</a><a href="/console">Console</a></div>
+<div><span class="m h">${s.footProduct}</span><a href="/pricing">${s.footPricing}</a><a href="/podlytics">Podlytics</a><a href="/docs">Docs</a><a href="/developers">${s.footDevelopers || 'Developers'}</a><a href="/SKILL.md">SKILL.md</a><a href="/console">Console</a></div>
 <div><span class="m h">${s.footFlisk}</span><a href="https://flisk.sh">${s.footCli}</a><a href="https://inference.flisk.si">Inference</a><a href="https://gardener.flisk.si">Gardener</a><a href="https://flisk.si">${s.footAll}</a></div>
 <div><span class="m h">${s.footSource}</span><a href="https://github.com/sponsors/flisk-sh">${s.footSponsor}</a><a href="https://github.com/flisk-sh/fleet">${s.footGithub}</a><a href="https://github.com/flisk-sh/fleet/issues">${s.footBug}</a><a href="https://github.com/flisk-sh/fleet#what-fleet-stores">${s.footStores}</a></div>
 </div>
 <div class="word" aria-hidden="true">fleet</div>
-<div class="legal"><span><a href="https://github.com/flisk-sh/fleet/blob/main/LICENSE">${s.legalLicence}</a><a href="https://github.com/sponsors/flisk-sh">${s.legalSponsor}</a><a href="https://github.com/flisk-sh/fleet#what-fleet-stores">${s.footStores}</a></span><span>fleet.flisk.si</span></div>
+<div class="legal"><span><a href="https://github.com/flisk-sh/fleet/blob/main/LICENSE">${s.legalLicence}</a><a href="https://github.com/sponsors/flisk-sh">${s.legalSponsor}</a><a href="/about">About</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="https://github.com/flisk-sh/fleet#what-fleet-stores">${s.footStores}</a></span><span>fleet.flisk.si</span></div>
 </div>
 </footer>
 ${COPY_JS.replace("'Copy failed'", `'${s.copyFailed || 'Copy failed'}'`).replaceAll("'Copy'", `'${s.copy}'`).replace("'Copied'", `'${s.copied}'`)}

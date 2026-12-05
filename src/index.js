@@ -14,6 +14,10 @@ import { getDefaultProvider, setDefaultProvider, connectedKeys, connectProvider,
 import { overMinuteLimit, PODS_PER_DAY } from './limit.js';
 import { vaultReady } from './vault.js';
 import { assetResponse, llmsTxt, robotsTxt, securityTxt, sitemapXml } from './seo.js';
+import { acceptVary, markdownNotFound, wantsMarkdown } from './negotiate.js';
+import { homeMarkdown } from './home-md.js';
+import { openapiJson } from './openapi.js';
+import { aboutPage, contactPage, developersPage, privacyPage } from './trust.js';
 import { DEMO_PROVIDERS, demoPage, demoRun } from './demo.js';
 import { fieldsOf, joinFields } from './providers/fields.js';
 import { clearSession, makeSession, readSession, sameOrigin } from './session.js';
@@ -85,7 +89,14 @@ export function safeNext(next) {
   return /^\/console(\?[\w=&%.-]*)?$/.test(n) ? n : '/console';
 }
 
-const out = (r) => json(r.status, r.status < 400 ? r.pod || r.result : { error: r.error, failed: r.failed });
+// A 404 kept its "error" string and gained a machine-readable code and a hint; no other status changes shape.
+const out = (r) =>
+  json(
+    r.status,
+    r.status < 400
+      ? r.pod || r.result
+      : { error: r.error, failed: r.failed, ...(r.status === 404 ? { code: 'not_found', hint: 'See https://fleet.flisk.si/openapi.json for the API reference.' } : {}) },
+  );
 
 async function cabinet(env, origin, login, section, providers, extra = {}) {
   const [keys, pods, calls, limits] = await Promise.all([
@@ -219,10 +230,18 @@ async function handleCore(request, env = {}, opts = {}) {
   if ((request.method === 'GET' || request.method === 'HEAD') && path === '/hi') {
     return html(homePage({ origin, prices: priceTable(providers), size: DEFAULT_SIZE, lang: 'hi' }), 200, { 'cache-control': 'public, max-age=300', 'content-language': 'hi' });
   }
+  // An agent that asks for Markdown on the English home page gets a Markdown mirror. Dutch and Hindi visitors keep their
+  // HTML page; the answer is marked private so no edge cache stores a negotiated body under the HTML URL.
+  if (request.method === 'GET' && path === '/' && wantsMarkdown(request.headers.get('accept')) && pickLang(request) === 'en') {
+    return new Response(homeMarkdown(), {
+      status: 200,
+      headers: { 'content-type': 'text/markdown; charset=utf-8', vary: acceptVary('Accept-Language, Cookie'), 'cache-control': 'private, max-age=0' },
+    });
+  }
   if (request.method === 'GET' && (path === '/' || path === '/nl')) {
     const lang = path === '/nl' ? 'nl' : pickLang(request);
     const asked = LANGS.includes(url.searchParams.get('lang')) ? url.searchParams.get('lang') : null;
-    const headers = { 'cache-control': 'public, max-age=300', vary: 'Accept-Language, Cookie', 'content-language': lang };
+    const headers = { 'cache-control': 'public, max-age=300', vary: acceptVary('Accept-Language, Cookie'), 'content-language': lang };
     if (asked || path === '/nl') Object.assign(headers, { 'set-cookie': langCookie(lang), 'cache-control': 'private, max-age=300' });
     return html(homePage({ origin, prices: priceTable(providers), size: DEFAULT_SIZE, lang }), 200, headers);
   }
@@ -236,6 +255,11 @@ async function handleCore(request, env = {}, opts = {}) {
   if (request.method === 'GET' && path === '/sitemap.xml') return new Response(sitemapXml(), { headers: { 'content-type': 'application/xml', 'cache-control': 'public, max-age=3600' } });
   if (request.method === 'GET' && path === '/llms.txt') return new Response(llmsTxt(), { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' } });
   if (request.method === 'GET' && /^\/(icon\.svg|favicon\.ico|apple-touch-icon\.png|icon-512\.png|og\.png)$/.test(path)) return assetResponse(path.slice(1));
+  if (request.method === 'GET' && path === '/openapi.json') return new Response(openapiJson, { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' } });
+  if (request.method === 'GET' && path === '/about') return html(aboutPage(), 200, { 'cache-control': 'public, max-age=300' });
+  if (request.method === 'GET' && path === '/contact') return html(contactPage(), 200, { 'cache-control': 'public, max-age=300' });
+  if (request.method === 'GET' && path === '/privacy') return html(privacyPage(), 200, { 'cache-control': 'public, max-age=300' });
+  if (request.method === 'GET' && path === '/developers') return html(developersPage(), 200, { 'cache-control': 'public, max-age=300' });
   if (request.method === 'GET' && path === '/docs') return html(docsPage(origin, (t, b) => shell(t, b, DOCS_CSS, { path: '/docs' })), 200, { 'cache-control': 'public, max-age=300' });
   if (request.method === 'GET' && path === '/pricing') return html(pricingPage(origin, providers, (t, b) => shell(t, b, PRICING_CSS, { path: '/pricing' })), 200, { 'cache-control': 'public, max-age=300' });
   // The agent race as a recorded real run: public, no sign-in, no provider key. The live race is /console/demo.
@@ -391,8 +415,19 @@ async function handleCore(request, env = {}, opts = {}) {
   // ---- API and MCP
   const isApi = path === '/mcp' || path.startsWith('/v1/');
   // JSON callers under /api get a JSON error, not the browser page.
-  if (!isApi && (path === '/api' || path.startsWith('/api/'))) return json(404, { error: 'not found' });
-  if (!isApi) return html(notFoundPage(), 404);
+  if (!isApi && (path === '/api' || path.startsWith('/api/'))) {
+    return json(404, { error: 'not found', code: 'not_found', hint: 'See https://fleet.flisk.si/openapi.json for the route list.' });
+  }
+  // A caller that prefers Markdown gets a Markdown 404 that names the path; browsers keep the HTML page.
+  if (!isApi) {
+    if (wantsMarkdown(request.headers.get('accept'))) {
+      return new Response(markdownNotFound(path), {
+        status: 404,
+        headers: { 'content-type': 'text/markdown; charset=utf-8', vary: acceptVary(''), 'cache-control': 'no-store' },
+      });
+    }
+    return html(notFoundPage(), 404);
+  }
 
   // A trusted site (chat.flisk.si) signs users in itself and calls the API for them: the shared secret plus
   // X-On-Behalf-Of: <GitHub login>. Such a call is full access for that login and may also connect provider keys.
@@ -420,7 +455,7 @@ async function handleCore(request, env = {}, opts = {}) {
     if (request.method === 'GET' && path === '/v1/connections') return json(200, { connections: await listConnections(env, login) });
     const cm = /^\/v1\/connections\/([a-z0-9]+)$/.exec(path);
     const prov = cm && providers[cm[1]];
-    if (!prov || prov.demo) return json(404, { error: 'no such provider' });
+    if (!prov || prov.demo) return json(404, { error: 'no such provider', code: 'not_found', hint: 'See GET /v1/prices for the providers fleet knows.' });
     if (request.method === 'DELETE') {
       await disconnectProvider(env, login, cm[1]);
       return json(200, { ok: true });
@@ -452,7 +487,7 @@ async function handleCore(request, env = {}, opts = {}) {
   const m = /^\/v1\/pods\/([^/]+)(\/run|\/files|\/public)?$/.exec(path);
   if (m) {
     const id = decodeURIComponent(m[1]);
-    if (!(await podOwnedBy(env, login, id))) return json(404, { error: 'no such pod' });
+    if (!(await podOwnedBy(env, login, id))) return json(404, { error: 'no such pod', code: 'not_found', hint: 'List your pods with GET /v1/pods.' });
     if (m[2] === '/run' && request.method === 'POST') {
       const body = await readJson(request);
       if (!body) return json(400, { error: 'body is not JSON' });
@@ -471,7 +506,7 @@ async function handleCore(request, env = {}, opts = {}) {
     }
     if (!m[2] && request.method === 'DELETE') return out(await stopPod(providers, keys, id, ctx));
   }
-  return json(404, { error: 'no such API route' });
+  return json(404, { error: 'no such API route', code: 'not_found', hint: 'See https://fleet.flisk.si/openapi.json for the route list.' });
 }
 
 // The second-level header carries an empty [data-flisk-login] element; for a signed-in visitor it is filled with the login, so the

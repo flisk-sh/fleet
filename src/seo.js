@@ -49,6 +49,22 @@ export const PAGES = {
     title: 'podlytics: sandbox providers compared',
     description: 'Price, start time and success rate of agent sandbox providers, from list prices and fleet\'s own measured calls.',
   },
+  '/about': {
+    title: 'About fleet: one API for every agent pod',
+    description: 'Fleet is an open-source, MIT-licensed Cloudflare Worker that gives an agent one HTTP and MCP API for Linux sandbox pods across providers. You bring your own provider accounts.',
+  },
+  '/contact': {
+    title: 'Contact fleet',
+    description: 'Contact the fleet team: email hello@flisk.sh, open a GitHub issue for bugs and questions, or report a vulnerability through GitHub security advisories.',
+  },
+  '/privacy': {
+    title: 'Privacy · fleet',
+    description: 'What fleet stores: fleet keys as SHA-256 hashes, connected provider keys encrypted, pod facts and usage history in Cloudflare D1, and signed session cookies.',
+  },
+  '/developers': {
+    title: 'Developers · fleet',
+    description: 'The fleet developer portal: API docs, SKILL.md, the OpenAPI document, the key cabinet, the demo sandbox and support for building agents on fleet.',
+  },
 };
 
 // The home page in each language: where its link points, and its key in PAGES. Hindi lives at /hi/ (/hi serves the same page).
@@ -109,7 +125,16 @@ export const jsonLd = (lang = 'en') =>
     isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     codeRepository: 'https://github.com/flisk-sh/fleet',
-    publisher: { '@type': 'Organization', name: 'Flisk', url: 'https://flisk.si' },
+    keywords: ['fleet', 'agent sandboxes', 'MCP', 'sandbox providers', 'AI agents'],
+    publisher: {
+      '@type': 'Organization',
+      name: 'Flisk',
+      url: 'https://flisk.si',
+      sameAs: ['https://github.com/flisk-sh'],
+      contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: 'hello@flisk.sh', url: SITE + '/contact' },
+      address: { '@type': 'PostalAddress', addressCountry: 'SI' },
+      knowsAbout: ['agent sandboxes', 'MCP servers', 'AI coding agents', 'sandbox providers'],
+    },
   }).replace(/</g, '\\u003c')}</script>`;
 
 export const sitemapXml = () =>
@@ -139,8 +164,26 @@ export const llmsTxt = () => `# fleet
 
 > One API and MCP server for agent sandboxes. Fleet starts each pod (a Linux machine an agent can run commands in) on the cheapest sandbox provider you have an account at, and moves to the next one when a provider fails. You bring your own provider accounts; fleet adds nothing to the price.
 
+## When to use fleet
+
+Best-fit jobs:
+
+- Give an AI coding agent its own Linux sandbox through one HTTP or MCP API.
+- Use several sandbox providers without writing per-provider code: fleet routes each pod to the cheapest provider you have a key for and moves to the next one when a provider fails.
+- Run commands, read and write files, and stop pods programmatically.
+
+How an agent should call it:
+
+1. Send a fleet key as \`Authorization: Bearer fleet_...\`.
+2. \`POST /v1/pods\` with \`cpu\` and \`ram\` to start a pod and get its \`id\`.
+3. \`POST /v1/pods/{id}/run\` with \`command\` to run a command; use the files calls for files.
+4. \`DELETE /v1/pods/{id}\` to stop the pod when done.
+5. Or use the same calls as MCP tools at \`/mcp\`.
+
 - [Docs](${SITE}/docs): the HTTP and MCP API with curl, TypeScript and Python examples
 - [SKILL.md](${SITE}/SKILL.md): the same as one file an agent can read to set itself up
+- [OpenAPI](${SITE}/openapi.json): the API as an OpenAPI 3.1 document
+- [Developers](${SITE}/developers): the developer portal for keys, the demo and support
 - [Pricing](${SITE}/pricing): compare a month of pods across providers
 - [Podlytics](${SITE}/podlytics): price, start time and success rate of providers
 - [Demo](${SITE}/demo): a recorded run of six agents in six pods at once
