@@ -4,7 +4,7 @@ One API for every agent pod. A pod is a Linux machine your agent can run command
 
 Fleet starts each pod on the cheapest sandbox provider you have a key for, and moves to the next one when a provider fails. You bring your own provider accounts: connect each one once in the cabinet (fleet keeps the key encrypted), or send its key with each call.
 
-Status: beta, live at https://fleet.flisk.si. Sign in with GitHub to reach the cabinet: up to 10 named fleet keys, your pods, an overview, providers and docs. Providers marked Working on the pricing page have been run end to end on a real account. The others are written from the providers' public API docs and tested against fake replies only.
+Status: active, live at https://fleet.flisk.si. Sign in with GitHub to reach the cabinet: up to 10 named fleet keys, your pods, an overview, providers and docs. Providers marked Working on the pricing page have been run end to end on a real account. The others are written from the providers' public API docs and tested against fake replies only.
 
 ## Providers
 
