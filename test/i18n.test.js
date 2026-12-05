@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { handle } from '../src/index.js';
 import { fromAcceptLanguage, pickLang } from '../src/i18n.js';
 import { STR } from '../src/strings.js';
+import { HI } from '../src/i18n-hi.js';
 
 const get = (path, headers = {}) => handle(new Request(`https://fleet.test${path}`, { headers }), {});
 
@@ -70,4 +71,20 @@ test('every string exists in both languages with the same type', () => {
   expect(Object.keys(STR.nl).sort()).toEqual(Object.keys(STR.en).sort());
   for (const k of Object.keys(STR.en)) expect(typeof STR.nl[k]).toBe(typeof STR.en[k]);
   expect(Object.keys(STR.nl.states).sort()).toEqual(Object.keys(STR.en.states).sort());
+});
+
+test('the footer badge says active, not beta, in every language', async () => {
+  expect(STR.en.footBeta).toBe('Active · part of Flisk');
+  expect(STR.nl.footBeta).toBe('Actief · onderdeel van Flisk');
+  expect(HI.footBeta).toBe('सक्रिय · Flisk का हिस्सा');
+  expect(STR.en.pill(3)).toBe('Active · 3');
+  expect(STR.nl.pill(3)).toBe('Actief · 3');
+  expect(HI.pill(3)).toBe('सक्रिय · 3');
+  const pages = await Promise.all(['/', '/nl', '/hi/'].map((path) => get(path)));
+  for (const r of pages) {
+    const html = await r.text();
+    expect(html).not.toContain('Beta');
+    expect(html).not.toContain('Bèta');
+    expect(html).not.toContain('बीटा');
+  }
 });
