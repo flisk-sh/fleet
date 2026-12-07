@@ -70,4 +70,11 @@ describe('podlytics', () => {
     expect(shim).toContain('__name');
     expect(new Function(`${shim}; return __name(function x() { return 7; }, "x")();`)()).toBe(7);
   });
+
+  test('on a phone, a right-aligned call time stops short of the START/RUN/STOP label', async () => {
+    const html = await (await handle(new Request(`${ORIGIN}/podlytics`), seeded(), { providers: PROVIDERS })).text();
+    const phone = html.split('\n').find((l) => l.startsWith('@media (max-width:600px){.kl{display:block}'));
+    // The label sits 10px from the right and is about 35px wide, so the value needs more than 45px of room there.
+    expect(Number(phone.match(/\.cc em\{padding-right:(\d+)px\}/)?.[1])).toBeGreaterThan(45);
+  });
 });
