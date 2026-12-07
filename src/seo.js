@@ -183,6 +183,8 @@ How an agent should call it:
 - [Docs](${SITE}/docs): the HTTP and MCP API with curl, TypeScript and Python examples
 - [SKILL.md](${SITE}/SKILL.md): the same as one file an agent can read to set itself up
 - [OpenAPI](${SITE}/openapi.json): the API as an OpenAPI 3.1 document
+- [Versioning and deprecation](${SITE}/docs#versioning): how /v1 stays compatible and how a sunset is announced
+- [Limits](${SITE}/docs#limits): 120 calls a minute, RateLimit headers and Retry-After
 - [Developers](${SITE}/developers): the developer portal for keys, the demo and support
 - [Pricing](${SITE}/pricing): compare a month of pods across providers
 - [Podlytics](${SITE}/podlytics): price, start time and success rate of providers

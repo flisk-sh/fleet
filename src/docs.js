@@ -223,7 +223,7 @@ ${tabs(e)}
 <p class="m label" style="margin-top:22px">Pods</p>
 ${nav}
 <p class="m label" style="margin-top:22px">Reference</p>
-<a href="#errors">Errors</a><a href="#limits">Limits</a><a href="/SKILL.md">SKILL.md</a>
+<a href="#errors">Errors</a><a href="#limits">Limits</a><a href="#versioning">Versioning</a><a href="/SKILL.md">SKILL.md</a>
 </aside>
 <article class="dmain">
 <div class="dhead"><div><p class="m label">Docs</p><h1 style="font-size:clamp(40px,5vw,64px);margin:0">fleet API</h1></div><button type="button" class="b" data-copy-url="/SKILL.md">Copy page</button></div>
@@ -246,7 +246,8 @@ ${sections}
     "headers": { "Authorization": "Bearer fleet_...", "X-Daytona-Key": "..." }
 } } }</pre></div></section>
 <section class="ep" id="errors"><h2>Errors</h2><div class="scroll"><table><tr><th>Code</th><th>Meaning</th></tr>${ERRORS.map(([c, t]) => `<tr><td class="n">${c}</td><td>${esc(t)}</td></tr>`).join('')}</table></div></section>
-<section class="ep" id="limits"><h2>Limits</h2><p>Each account: at most 120 calls a minute and 300 pod starts a day. In the cabinet you can set lower ones of your own: pods a day, the largest pod, and how long a pod may live before its provider stops it.</p></section>
+<section class="ep" id="limits"><h2>Limits</h2><p>Each account: at most 120 calls a minute and 300 pod starts a day. Every API answer carries <code>RateLimit-Limit</code>, <code>RateLimit-Remaining</code> and <code>RateLimit-Reset</code> (the same numbers appear as <code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining</code> and <code>X-RateLimit-Reset</code> for older clients), so an agent can slow down before it is stopped; a 429 adds <code>Retry-After</code> with the seconds to wait. In the cabinet you can set lower ones of your own: pods a day, the largest pod, and how long a pod may live before its provider stops it.</p></section>
+<section class="ep" id="versioning"><h2>Versioning and deprecation</h2><p>The API is versioned in the path: everything under <code>/v1</code> stays compatible. Adding a field, an optional parameter, a provider or a new endpoint is not a breaking change and ships without notice. A breaking change ships as a new path (<code>/v2</code>), and <code>/v1</code> keeps answering. An endpoint that will go away sends the <code>Deprecation</code> header (RFC 9745) with the date the decision was made and the <code>Sunset</code> header (RFC 8594) with the last day it answers, at least 90 days ahead; the same date is announced in the repository changelog. Versioning rules apply to the MCP tools the same way.</p></section>
 </article>
 </div>
 <script>

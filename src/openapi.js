@@ -49,7 +49,7 @@ export const openapiDocument = {
     version: '0.2.0',
     summary: 'One API for every agent pod.',
     description:
-      'Start a Linux sandbox (a pod) on the cheapest sandbox provider you have an account at, run commands and move files in it, and stop it. Fleet adds nothing to the provider price. The same calls are available as MCP tools at POST /mcp.',
+      'Start a Linux sandbox (a pod) on the cheapest sandbox provider you have an account at, run commands and move files in it, and stop it. Fleet adds nothing to the provider price. The same calls are available as MCP tools at POST /mcp. Rate limits: at most 120 calls a minute per key and 300 pod starts a day; every response carries RateLimit-Limit, RateLimit-Remaining and RateLimit-Reset (also as X-RateLimit-*), and a 429 carries Retry-After. Versioning: /v1 stays compatible, a breaking change ships under a new path, and a deprecated endpoint sends the Deprecation and Sunset headers at least 90 days ahead. See https://fleet.flisk.si/docs#versioning.',
     license: { name: 'MIT', identifier: 'MIT' },
   },
   servers: [{ url: SITE, description: 'Production' }],

@@ -11,7 +11,7 @@ import { pricingPage, PRICING_CSS } from './pricing.js';
 import { measured, podlyticsData, podlyticsPage } from './podlytics.js';
 import { cabinetPage } from './console.js';
 import { getDefaultProvider, setDefaultProvider, connectedKeys, connectProvider, disconnectProvider, listConnections, checkLimits, createKey, getLimits, LIMIT_DEFAULTS, callItem, listCalls, listKeys, listPodCalls, listPods, logCall, accessForKey, podListItem, podOwnedBy, podRef, podStatus, podsStartedToday, recordPod, revokeKey, setLimits } from './store.js';
-import { overMinuteLimit, PODS_PER_DAY } from './limit.js';
+import { minuteLimitState, rateHeaders, PODS_PER_DAY } from './limit.js';
 import { vaultReady } from './vault.js';
 import { assetResponse, llmsTxt, robotsTxt, securityTxt, sitemapXml } from './seo.js';
 import { acceptVary, markdownNotFound, wantsMarkdown } from './negotiate.js';
@@ -284,8 +284,12 @@ async function handleCore(request, env = {}, opts = {}) {
     return new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-max-age': '86400' } });
   }
   if (request.method === 'GET' && path === '/v1/prices') {
-    const res = json(200, { size: DEFAULT_SIZE, prices: priceTable(providers) });
+    // Public, so the limit is shared by the data centre rather than tied to a key; the numbers are still real.
+    const rate = await minuteLimitState('public', { cache: env.LIMIT_CACHE });
+    const res = json(rate.over ? 429 : 200, rate.over ? { error: 'too many requests for this shared endpoint: at most 120 a minute. Wait a minute' } : { size: DEFAULT_SIZE, prices: priceTable(providers) });
     res.headers.set('access-control-allow-origin', '*');
+    for (const [k, v] of Object.entries(rateHeaders(rate))) res.headers.set(k, v);
+    if (rate.over) res.headers.set('retry-after', String(rate.reset));
     return res;
   }
 
@@ -437,78 +441,92 @@ async function handleCore(request, env = {}, opts = {}) {
   const access = service || (await accessForKey(env, bearer(request)));
   const login = access?.login;
   if (!login) return json(401, { error: `missing, revoked or unknown fleet key. Create one at ${origin}/console?section=keys and send it as "Authorization: Bearer fleet_..."` });
-  if (await overMinuteLimit(login, { cache: env.LIMIT_CACHE })) return json(429, { error: 'too many requests for this account: at most 120 a minute. Wait a minute' });
+  // Every answer below carries the account's rate-limit headers, and a 429 adds Retry-After, so an agent can
+  // slow down before it is stopped (RFC 9331 RateLimit names and the older X-RateLimit- ones).
+  const rate = await minuteLimitState(login, { cache: env.LIMIT_CACHE });
+  const withRate = (res) => {
+    for (const [k, v] of Object.entries(rateHeaders(rate))) if (!res.headers.has(k)) res.headers.set(k, v);
+    return res;
+  };
+  const apiJson = (status, body) => withRate(json(status, body));
+  const apiOut = (result) => withRate(out(result));
+  const apiRaw = (res) => withRate(res);
+  if (rate.over) {
+    const res = apiJson(429, { error: 'too many requests for this account: at most 120 a minute. Wait a minute' });
+    res.headers.set('retry-after', String(rate.reset));
+    return res;
+  }
   const keys = await keysFor(request, env, login, providers);
   const ctx = { ...podCtx(env, login, fetchImpl, waitUntil), scope: access.scope };
   // A read-only key may list pods and read their files and history.
   const readOnlyCall = request.method === 'GET' && (path === '/v1/pods' || /^\/v1\/pods\/[^/]+\/(?:files|history)$/.test(path));
 
   if (path === '/mcp') {
-    if (request.method !== 'POST') return json(405, { error: 'POST only' });
+    if (request.method !== 'POST') return apiJson(405, { error: 'POST only' });
     const message = await readJson(request);
-    if (!message) return json(400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'body is not JSON' } });
+    if (!message) return apiJson(400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'body is not JSON' } });
     const answer = await handleMcp(message, providers, keys, ctx);
-    return answer ? json(200, answer) : new Response(null, { status: 202 });
+    return answer ? apiJson(200, answer) : apiRaw(new Response(null, { status: 202 }));
   }
 
   if (path === '/v1/connections' || path.startsWith('/v1/connections/')) {
-    if (!service) return json(403, { error: 'provider keys can only be connected from the cabinet or a trusted site' });
-    if (!vaultReady(env)) return json(503, { error: 'connecting providers is not set up on this copy of fleet' });
-    if (request.method === 'GET' && path === '/v1/connections') return json(200, { connections: await listConnections(env, login) });
+    if (!service) return apiJson(403, { error: 'provider keys can only be connected from the cabinet or a trusted site' });
+    if (!vaultReady(env)) return apiJson(503, { error: 'connecting providers is not set up on this copy of fleet' });
+    if (request.method === 'GET' && path === '/v1/connections') return apiJson(200, { connections: await listConnections(env, login) });
     const cm = /^\/v1\/connections\/([a-z0-9]+)$/.exec(path);
     const prov = cm && providers[cm[1]];
-    if (!prov || prov.demo) return json(404, { error: 'no such provider', code: 'not_found', hint: 'See GET /v1/prices for the providers fleet knows.' });
+    if (!prov || prov.demo) return apiJson(404, { error: 'no such provider', code: 'not_found', hint: 'See GET /v1/prices for the providers fleet knows.' });
     if (request.method === 'DELETE') {
       await disconnectProvider(env, login, cm[1]);
-      return json(200, { ok: true });
+      return apiJson(200, { ok: true });
     }
     if (request.method === 'PUT') {
       const body = await readJson(request);
       const parts = Object.fromEntries(fieldsOf(prov).map((f) => [f.id, body?.[f.id] ?? (f.id === 'key' ? body?.key : '')]));
       const joined = joinFields(prov, parts);
       const done = joined.error ? joined : await connectProvider(env, login, cm[1], joined.value);
-      return done.error ? json(400, { error: done.error }) : json(200, { ok: true, provider: cm[1] });
+      return done.error ? apiJson(400, { error: done.error }) : json(200, { ok: true, provider: cm[1] });
     }
-    return json(405, { error: 'GET, PUT or DELETE' });
+    return apiJson(405, { error: 'GET, PUT or DELETE' });
   }
 
-  if (access.scope === 'read' && !readOnlyCall) return json(403, { error: 'this fleet key is read-only: it can list pods, read files, and read history. Use a full key for this call' });
+  if (access.scope === 'read' && !readOnlyCall) return apiJson(403, { error: 'this fleet key is read-only: it can list pods, read files, and read history. Use a full key for this call' });
 
   if (path === '/v1/pods' && request.method === 'POST') {
     const body = await readJson(request);
-    if (!body) return json(400, { error: 'body is not JSON' });
-    return out(await createPod(providers, keys, body, ctx));
+    if (!body) return apiJson(400, { error: 'body is not JSON' });
+    return apiOut(await createPod(providers, keys, body, ctx));
   }
   if (path === '/v1/pods' && request.method === 'GET') {
     const want = url.searchParams.get('status');
     const pods = await ctx.listPods();
-    return json(200, { pods: want ? pods.filter((p) => p.status === want) : pods });
+    return apiJson(200, { pods: want ? pods.filter((p) => p.status === want) : pods });
   }
   const hist = /^\/v1\/pods\/([^/]+)\/history$/.exec(path);
-  if (hist && request.method === 'GET') return json(200, { id: decodeURIComponent(hist[1]), history: (await listPodCalls(env, login, decodeURIComponent(hist[1]))).map(callItem) });
+  if (hist && request.method === 'GET') return apiJson(200, { id: decodeURIComponent(hist[1]), history: (await listPodCalls(env, login, decodeURIComponent(hist[1]))).map(callItem) });
   const m = /^\/v1\/pods\/([^/]+)(\/run|\/files|\/public)?$/.exec(path);
   if (m) {
     const id = decodeURIComponent(m[1]);
-    if (!(await podOwnedBy(env, login, id))) return json(404, { error: 'no such pod', code: 'not_found', hint: 'List your pods with GET /v1/pods.' });
+    if (!(await podOwnedBy(env, login, id))) return apiJson(404, { error: 'no such pod', code: 'not_found', hint: 'List your pods with GET /v1/pods.' });
     if (m[2] === '/run' && request.method === 'POST') {
       const body = await readJson(request);
-      if (!body) return json(400, { error: 'body is not JSON' });
-      return out(await runPod(providers, keys, id, body, ctx));
+      if (!body) return apiJson(400, { error: 'body is not JSON' });
+      return apiOut(await runPod(providers, keys, id, body, ctx));
     }
     if (m[2] === '/files' && request.method === 'PUT') {
       const body = await readJson(request);
-      if (!body) return json(400, { error: 'body is not JSON' });
-      return out(await writeFile(providers, keys, id, body, ctx));
+      if (!body) return apiJson(400, { error: 'body is not JSON' });
+      return apiOut(await writeFile(providers, keys, id, body, ctx));
     }
-    if (m[2] === '/files' && request.method === 'GET') return out(await readFile(providers, keys, id, { path: url.searchParams.get('path') }, ctx));
+    if (m[2] === '/files' && request.method === 'GET') return apiOut(await readFile(providers, keys, id, { path: url.searchParams.get('path') }, ctx));
     if (m[2] === '/public' && request.method === 'POST') {
       const body = await readJson(request);
-      if (!body) return json(400, { error: 'body is not JSON' });
-      return out(await publicUrl(providers, keys, id, body, ctx));
+      if (!body) return apiJson(400, { error: 'body is not JSON' });
+      return apiOut(await publicUrl(providers, keys, id, body, ctx));
     }
-    if (!m[2] && request.method === 'DELETE') return out(await stopPod(providers, keys, id, ctx));
+    if (!m[2] && request.method === 'DELETE') return apiOut(await stopPod(providers, keys, id, ctx));
   }
-  return json(404, { error: 'no such API route', code: 'not_found', hint: 'See https://fleet.flisk.si/openapi.json for the route list.' });
+  return apiJson(404, { error: 'no such API route', code: 'not_found', hint: 'See https://fleet.flisk.si/openapi.json for the route list.' });
 }
 
 // The second-level header carries an empty [data-flisk-login] element; for a signed-in visitor it is filled with the login, so the
