@@ -77,4 +77,23 @@ describe('podlytics', () => {
     // The label sits 10px from the right and is about 35px wide, so the value needs more than 45px of room there.
     expect(Number(phone.match(/\.cc em\{padding-right:(\d+)px\}/)?.[1])).toBeGreaterThan(45);
   });
+
+  test('the shared cache entry is keyed by a revision, so a deploy shows without waiting out the six hours', async () => {
+    const store = new Map();
+    const cache = { match: async (req) => store.get(req.url) ?? null, put: async (req, res) => { store.set(req.url, res); } };
+    const saved = Object.getOwnPropertyDescriptor(globalThis, 'caches');
+    Object.defineProperty(globalThis, 'caches', { value: { default: cache }, configurable: true });
+    try {
+      const env = seeded();
+      expect((await handle(new Request(`${ORIGIN}/podlytics`), env, { providers: PROVIDERS })).status).toBe(200);
+      expect([...store.keys()]).toHaveLength(1);
+      expect([...store.keys()][0]).toMatch(/\/podlytics\?rev=[\w-]+$/);
+      // The second request reuses the same versioned key instead of writing a second entry.
+      expect((await handle(new Request(`${ORIGIN}/podlytics`), env, { providers: PROVIDERS })).status).toBe(200);
+      expect(store.size).toBe(1);
+    } finally {
+      if (saved) Object.defineProperty(globalThis, 'caches', saved);
+      else delete globalThis.caches;
+    }
+  });
 });
