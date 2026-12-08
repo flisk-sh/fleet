@@ -268,8 +268,10 @@ async function handleCore(request, env = {}, opts = {}) {
   if (request.method === 'GET' && path === '/demo') return html(demoPage({ replay: true }), 200, { 'cache-control': 'public, max-age=300' });
   if (request.method === 'GET' && path === '/podlytics') {
     // Shared per-colo cache: the in-isolate memo alone let every new isolate re-read up to 5000 rows.
+    // The entry is keyed by this revision, so bump it whenever the page's HTML changes: a deploy then
+    // shows at once, instead of phones keeping the old markup until the 6-hour entry expires.
     const cache = globalThis.caches?.default;
-    const key = new Request(new URL('/podlytics', request.url).href);
+    const key = new Request(new URL('/podlytics?rev=2026-12-08', request.url).href);
     const cached = cache && (await cache.match(key).catch(() => null));
     if (cached) return cached;
     const res = html(podlyticsPage(podlyticsData(providers, await measured(env))), 200, { 'cache-control': 'public, max-age=21600' });
