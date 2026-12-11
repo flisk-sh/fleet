@@ -1,4 +1,7 @@
 import { describe, expect, test } from 'bun:test';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { brotliCompressSync } from 'node:zlib';
 import { LOGO_IMAGES } from '../src/logo-images.js';
 import { initials, logoSvg } from '../src/logos.js';
 import { PROVIDERS } from '../src/providers/index.js';
@@ -11,10 +14,13 @@ describe('provider logos', () => {
     expect(initials('Demo (simulated)')).toBe('DE');
   });
 
-  test('every provider with an official mark embeds it as a PNG or JPEG data URI', () => {
+  test('every bundled mark points to its content-hashed static file', () => {
     for (const id of Object.keys(LOGO_IMAGES)) {
       expect(PROVIDERS[id]).toBeDefined();
-      expect(LOGO_IMAGES[id]).toMatch(/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/);
+      const path = LOGO_IMAGES[id];
+      const bytes = readFileSync(new URL(`../web${path}`, import.meta.url));
+      const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 12);
+      expect(path).toMatch(new RegExp(`^/assets/logos/${id}[.]${hash}[.](png|jpg)$`));
       expect(logoSvg(id, PROVIDERS[id].label)).toContain(`src="${LOGO_IMAGES[id]}"`);
     }
   });
@@ -51,4 +57,14 @@ describe('provider logos everywhere a provider is named', () => {
     const docs = await (await handle(new Request('https://fleet.flisk.si/docs'), {})).text();
     expect(docs).toMatch(/<span class="ptag">[^]*?logo"[^]*?X-Daytona-Key<\/span>/);
   });
+});
+
+test('public pages fit the Brotli budget without embedding provider images', async () => {
+  const { handle } = await import('../src/index.js');
+  for (const path of ['/docs', '/pricing', '/demo']) {
+    const html = await (await handle(new Request(`https://fleet.flisk.si${path}`), {})).text();
+    expect(html).toContain('/assets/logos/');
+    expect(/data:image\/(?:png|jpeg);base64,/.test(html)).toBe(false);
+    expect(brotliCompressSync(html).byteLength).toBeLessThan(15_000);
+  }
 });

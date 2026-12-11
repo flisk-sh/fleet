@@ -23,10 +23,10 @@ export function providerTag(id, label = id, px = 18) {
 
 export function logoSvg(id, label = id, px = 34) {
   const alt = `${esc(label)} logo`;
-  const src = LOGO_IMAGES[id] || PROVIDERS[id]?.logo; // a provider's own file may carry its mark: logo: 'data:image/png;base64,...'
+  const src = LOGO_IMAGES[id] || PROVIDERS[id]?.logo;
   if (src) {
     const bg = TILE[id] ? `background:${TILE[id]};` : '';
-    return `<img class="plogo" src="${src}" width="${px}" height="${px}" alt="${alt}" style="${bg}border-radius:8px;object-fit:contain;padding:${TILE[id] ? 4 : 0}px">`;
+    return `<img class="plogo" src="${esc(src)}" width="${px}" height="${px}" alt="${alt}" style="${bg}border-radius:8px;object-fit:contain;padding:${TILE[id] ? 4 : 0}px">`;
   }
   return (
     `<span class="plogo" role="img" aria-label="${alt}" style="display:inline-grid;place-items:center;width:${px}px;height:${px}px;border-radius:8px;background:#e7e5df;color:#0b0b0d;font:600 ${Math.round(px * 0.38)}px/1 ui-monospace,monospace">${esc(initials(label))}</span>`

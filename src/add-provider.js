@@ -10,7 +10,7 @@ export const ADD_PROVIDER_STEPS = [
   'The provider now shows as Untested on the home page, /v1/prices, /pricing, /podlytics and in the cabinet. That is the honest state; do not set working yet.',
   'Run it for real: start a local fleet with bun scripts/dev.mjs and run FLEET_KEY=fleet_... PROVIDER=<id> PROVIDER_KEY=... bun scripts/real-check.mjs http://localhost:8799. It starts a pod, runs with env, cwd and timeout, writes and reads a file, times out a command, stops it and stops it again.',
   'When every step passes, set working: \'YYYY-MM-DD\' in the same file. That is the only place the status lives. Paste the real-check table into the pull request and say whether you run the provider.',
-  'Optional, in the same file: logo: \'data:image/png;base64,...\' (the provider\'s real mark; without one a letter tile shows) and reference: { tier, gpu, byoc, rate, isolation, persistence, billing, cold } for the /podlytics Isolation & state tab (copy the shape from src/providers/getrollouts.js). The README lists no providers: the pricing page and GET /v1/prices read them from the file.',
+  'Optional, in the same file: logo: \'/assets/logos/<id>.<hash>.png\' (place the real mark in web/assets/logos/ and use the first 12 hex digits of its SHA-256 hash; without a logo a letter tile shows) and reference: { tier, gpu, byoc, rate, isolation, persistence, billing, cold } for the /podlytics Isolation & state tab (copy the shape from src/providers/getrollouts.js). The README lists no providers: the pricing page and GET /v1/prices read them from the file.',
   'Open a pull request. After the merge, deploy by hand with bunx wrangler@4 deploy from the fleet checkout. /podlytics is cached for up to 6 hours at the edge, so it can lag behind the deploy.',
 ];
 
