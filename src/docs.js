@@ -288,7 +288,7 @@ export const DOCS_CSS = `
 .dnav{border-right:1px solid var(--ink);padding:28px 18px;position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}
 .dnav a{display:flex;gap:10px;align-items:center;padding:7px 8px;text-decoration:none;font-size:14px}
 .dnav a:hover{background:var(--card)}
-.mt{font:500 10.5px/1 var(--mono);color:var(--green);min-width:34px}
+.mt{font:500 10.5px/1 var(--mono);color:#15803d;min-width:34px}@media (prefers-color-scheme:dark){.mt{color:var(--green)}}
 .mt.big{font-size:12px;margin-right:6px}
 .dmain{padding:28px 48px 64px;min-width:0}
 .dhead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding-bottom:22px;border-bottom:1px solid var(--ink)}
