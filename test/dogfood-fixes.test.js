@@ -27,10 +27,10 @@ describe('pricing calculator says what has run for real', () => {
 });
 
 describe('phone width', () => {
-  test('the decorative dots on the top bar are hidden where the frame is full width, so nothing sticks out', async () => {
+  test('the top bar draws no decorative dots outside the frame, so nothing sticks out', async () => {
     for (const path of ['/', '/docs', '/pricing']) {
       const html = await get(path);
-      expect(html, path).toContain('@media (max-width:1250px){.top::before,.top::after{display:none}}');
+      expect(html, path).not.toContain('.top::before');
     }
   });
 });
