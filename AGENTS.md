@@ -10,8 +10,8 @@ Fleet is a Cloudflare Worker (`src/index.js`) with the shared D1 database `flisk
 ## Never run without asking the user
 
 - Changing or rotating `PROVIDER_KEYS_SECRET` (`wrangler secret put PROVIDER_KEYS_SECRET`): every stored provider key becomes unreadable and every user has to reconnect. See the comment in `wrangler.toml`.
-- `wrangler d1 execute flisk-inference --remote`: it changes the live schema and data. Edit `schema.sql` and tell the user which statement to run.
-- `wrangler deploy` and any other `wrangler secret` command. Deploys are the user's call.
+- `wrangler d1 execute flisk-inference --remote`: it changes the live schema and data. Edit `schema.sql` (new tables and indexes) or add a file in `migrations/` (new columns); the deploy after the merge applies it.
+- `wrangler deploy` by hand and any other `wrangler secret` command. Merging to `main` deploys by itself (`.github/workflows/deploy.yml`), so a merge is a release.
 
 `.claude/settings.json` makes Claude Code ask before these.
 
