@@ -38,3 +38,12 @@ export async function githubLogin(env, code, fetchImpl = fetch) {
   const login = (await userRes.json().catch(() => ({}))).login;
   return typeof login === 'string' && login ? login : null;
 }
+
+// GEL's probe key (`gelp_` plus 32 hex), from the Worker secret GEL_PROBE_KEY that flisk-sh/secrets sets (mcpProbeKeys).
+// It may run the MCP handshake and tools/list, never tools/call: a leak shows the public tool list and nothing else.
+// Hashes are compared, not the keys, so the time a compare takes says nothing about the key.
+export async function isProbeKey(env, key) {
+  if (!/^gelp_[a-f0-9]{32}$/.test(key || '') || !/^gelp_[a-f0-9]{32}$/.test(env?.GEL_PROBE_KEY || '')) return false;
+  return (await sha256(key)) === (await sha256(env.GEL_PROBE_KEY));
+}
+export const PROBE_METHODS = new Set(['initialize', 'notifications/initialized', 'ping', 'tools/list', 'server/discover']);
