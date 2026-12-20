@@ -10,7 +10,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   release-gate:
@@ -21,6 +20,9 @@ jobs:
       checks: read
 
   publish:
+    permissions:
+      contents: read
+      packages: write
     needs: release-gate
     runs-on: ubuntu-latest
     timeout-minutes: 15
