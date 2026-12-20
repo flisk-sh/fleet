@@ -3,7 +3,7 @@ import { PROVIDERS } from './providers/index.js';
 import { createPod, publicUrl, readFile, runPod, stopPod, priceTable, writeFile, DEFAULT_SIZE } from './route.js';
 import { handleMcp } from './mcp.js';
 import { SERVER_CARD_PATHS, serverCardJson } from './server-card.js';
-import { bearer, githubAuthorizeUrl, githubLogin } from './auth.js';
+import { bearer, githubAuthorizeUrl, githubLogin, isProbeKey } from './auth.js';
 import { esc, homePage, messagePage, notFoundPage, shell } from './page.js';
 import { LANGS, langCookie, pickLang } from './i18n.js';
 import { docsPage, skillMd, DOCS_CSS } from './docs.js';
@@ -22,6 +22,9 @@ import { DEMO_PROVIDERS, demoPage, demoRun } from './demo.js';
 import { fieldsOf, joinFields } from './providers/fields.js';
 import { clearSession, makeSession, readSession, sameOrigin } from './session.js';
 import { withSecurityHeaders } from './security-headers.js';
+
+// What GEL's probe key may run on /mcp: the handshake and the tool list.
+const PROBE_METHODS = new Set(['initialize', 'notifications/initialized', 'ping', 'server/discover', 'tools/list']);
 
 const SECURITY = {
   'x-content-type-options': 'nosniff',
@@ -435,6 +438,15 @@ async function handleCore(request, env = {}, opts = {}) {
       });
     }
     return html(notFoundPage(), 404);
+  }
+
+  // GEL's probe key: the handshake and the tool list with no fleet account, and no tool call (src/auth.js isProbeKey).
+  if (path === '/mcp' && request.method === 'POST' && (await isProbeKey(env, request))) {
+    const message = await readJson(request);
+    if (!message) return json(400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'body is not JSON' } });
+    if (!PROBE_METHODS.has(message.method)) return json(200, { jsonrpc: '2.0', id: message.id ?? null, error: { code: -32001, message: 'the GEL probe key may only run the handshake and tools/list' } });
+    const answer = await handleMcp(message, {}, {}, {});
+    return answer ? json(200, answer) : new Response(null, { status: 202 });
   }
 
   // A trusted site (chat.flisk.si) signs users in itself and calls the API for them: the shared secret plus
