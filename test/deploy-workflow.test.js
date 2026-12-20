@@ -14,4 +14,6 @@ test('the shared deploy workflow gets the token and checks the live address', ()
   expect(workflow).toContain('uses: flisk-sh/.github/.github/workflows/deploy-worker.yml@main');
   expect(workflow).toContain('url: https://fleet.flisk.si');
   expect(workflow).toContain('secrets.CLOUDFLARE_API_TOKEN');
+  // Outsiders can write here, so the token must stay behind the main-only environment.
+  expect(workflow).toContain('environment: production');
 });
