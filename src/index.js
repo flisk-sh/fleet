@@ -4,7 +4,7 @@ import { createPod, publicUrl, readFile, runPod, stopPod, priceTable, writeFile,
 import { handleMcp } from './mcp.js';
 import { isProbeKey } from './probe-key.js';
 import { SERVER_CARD_PATHS, serverCardJson } from './server-card.js';
-import { bearer, githubAuthorizeUrl, githubLogin } from './auth.js';
+import { bearer, githubAuthorizeUrl, githubLogin, isProbeKey, PROBE_METHODS } from './auth.js';
 import { esc, homePage, messagePage, notFoundPage, shell } from './page.js';
 import { LANGS, langCookie, pickLang } from './i18n.js';
 import { docsPage, skillMd, DOCS_CSS } from './docs.js';
@@ -449,6 +449,15 @@ async function handleCore(request, env = {}, opts = {}) {
 
   // A trusted site (chat.flisk.si) signs users in itself and calls the API for them: the shared secret plus
   // X-On-Behalf-Of: <GitHub login>. Such a call is full access for that login and may also connect provider keys.
+  // GEL's probe key: the MCP handshake and tools/list only, with no account, so a directory scan can be checked.
+  if (path === '/mcp' && (await isProbeKey(env, bearer(request)))) {
+    if (request.method !== 'POST') return json(405, { error: 'POST only' });
+    const message = await readJson(request);
+    if (!message) return json(400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'body is not JSON' } });
+    if (!PROBE_METHODS.has(message.method)) return json(403, { jsonrpc: '2.0', id: message.id ?? null, error: { code: -32001, message: 'the probe key opens only the handshake and tools/list' } });
+    const answer = await handleMcp(message, {}, {}, {});
+    return answer ? json(200, answer) : new Response(null, { status: 202 });
+  }
   const service = serviceAccess(env, request);
   const access = service || (await accessForKey(env, bearer(request)));
   const login = access?.login;
