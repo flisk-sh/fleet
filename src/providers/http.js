@@ -34,7 +34,7 @@ export function plainText(text) {
   const title = s.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]?.trim();
   const visible = s
     .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
-    .replace(/<[^>]*>/g, ' ')
+    .split("<").map((part, i) => (!i ? part : /^[\s\d=-]/.test(part) ? "<" + part : ' ' + part.slice(part.indexOf(">") + 1))).join("")
     .replace(/\s+/g, ' ')
     .trim();
   const shown = (title || visible).slice(0, 120);
