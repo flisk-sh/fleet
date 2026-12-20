@@ -2,7 +2,6 @@ import { traced } from './trace.js';
 import { PROVIDERS } from './providers/index.js';
 import { createPod, publicUrl, readFile, runPod, stopPod, priceTable, writeFile, DEFAULT_SIZE } from './route.js';
 import { handleMcp } from './mcp.js';
-import { isProbeKey } from './probe-key.js';
 import { SERVER_CARD_PATHS, serverCardJson } from './server-card.js';
 import { bearer, githubAuthorizeUrl, githubLogin, isProbeKey, PROBE_METHODS } from './auth.js';
 import { esc, homePage, messagePage, notFoundPage, shell } from './page.js';
@@ -436,15 +435,6 @@ async function handleCore(request, env = {}, opts = {}) {
       });
     }
     return html(notFoundPage(), 404);
-  }
-
-  // GEL's probe key: the MCP handshake and tools/list for the directory checks, never a tool call.
-  if (path === '/mcp' && request.method === 'POST' && (await isProbeKey(env, request))) {
-    const message = await readJson(request);
-    if (!message) return json(400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'body is not JSON' } });
-    if (message.method === 'tools/call') return json(200, { jsonrpc: '2.0', id: message.id ?? null, error: { code: -32001, message: "This is GEL's probe key: it can list the tools but not call them." } });
-    const answer = await handleMcp(message, {}, {}, {});
-    return answer ? json(200, answer) : new Response(null, { status: 202 });
   }
 
   // A trusted site (chat.flisk.si) signs users in itself and calls the API for them: the shared secret plus
