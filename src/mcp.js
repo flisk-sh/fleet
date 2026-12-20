@@ -7,6 +7,7 @@ export const SERVER_INFO = { name: 'fleet', version: '0.2.0' };
 export const TOOLS = [
   {
     name: 'pod_create',
+    title: "Pod create",
     description:
       'Start a pod (an isolated Linux machine for an agent) on the cheapest provider you sent a key for. Moves to the next provider if one fails. Returns the pod id.',
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
@@ -21,6 +22,7 @@ export const TOOLS = [
   },
   {
     name: 'pod_run',
+    title: "Pod run",
     description: 'Run one shell command in a pod. Returns stdout, stderr and the exit code (timedOut too when you set timeout).',
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     inputSchema: {
@@ -37,6 +39,7 @@ export const TOOLS = [
   },
   {
     name: 'pod_write_file',
+    title: "Pod write file",
     description: 'Write a file in a pod, making its folders. Text by default; send base64 with encoding "base64". At most 256 KB.',
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     inputSchema: {
@@ -52,24 +55,28 @@ export const TOOLS = [
   },
   {
     name: 'pod_read_file',
+    title: "Pod read file",
     description: 'Read a file from a pod. Returns text, or base64 (encoding "base64") when the file is not UTF-8. At most 256 KB.',
     annotations: { readOnlyHint: true, openWorldHint: false },
     inputSchema: { type: 'object', properties: { id: { type: 'string' }, path: { type: 'string' } }, required: ['id', 'path'] },
   },
   {
     name: 'pod_list',
+    title: "Pod list",
     description: 'List your pods, newest first, with provider, size, price and status (running, stopped, gone, likely-stopped).',
     annotations: { readOnlyHint: true, openWorldHint: false },
     inputSchema: { type: 'object', properties: { status: { type: 'string', description: 'Only pods with this status, e.g. running' } } },
   },
   {
     name: 'pod_stop',
+    title: "Pod stop",
     description: 'Stop a pod. Always stop pods you no longer need: the provider bills while it runs.',
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
   },
   {
     name: 'provider_add',
+    title: "Provider add",
     description:
       'How to add a pod provider to fleet: the full steps, and (with id) a starter adapter file for it. Needs no provider key and changes nothing; the steps end in a pull request to flisk-sh/fleet.',
     annotations: { readOnlyHint: true, openWorldHint: false },
@@ -97,6 +104,11 @@ const fail = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, messag
 
 export async function handleMcp(message, providers, keys, ctx) {
   const { id, method, params } = message || {};
+  if (method === "server/discover") return reply(id, {
+      resultType: "complete", supportedVersions: ["2026-07-28", "2025-06-18", "2025-03-26"],
+      capabilities: { tools: {} },
+      serverInfo: SERVER_INFO,
+    });
   if (method === 'initialize') {
     return reply(id, {
       protocolVersion: params?.protocolVersion || '2025-03-26',
