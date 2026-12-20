@@ -49,6 +49,6 @@ if (id) {
 const passed = rows.length === 7 && rows.every((r) => r.ok);
 console.log(`\n${p.label} through ${B}, ${new Date().toISOString().slice(0, 16)} UTC: ${passed ? 'PASS' : 'FAIL'}\n`);
 console.log('| Step | OK | HTTP | ms | Answer |\n|---|---|---|---|---|');
-for (const r of rows) console.log(`| ${r.step} | ${r.ok ? 'yes' : '**no**'} | ${r.status} | ${r.ms} | \`${r.body.replace(/\|/g, '\\|')}\` |`);
+for (const r of rows) console.log(`| ${r.step} | ${r.ok ? 'yes' : '**no**'} | ${r.status} | ${r.ms} | \`${r.body.replace(/\\/g, "\\\\").replace(/\|/g, '\\|')}\` |`);
 if (passed) console.log(`\nAll steps passed: set \`working: '${new Date().toISOString().slice(0, 10)}'\` in src/providers/${PROVIDER}.js and remove its \`help\` line.`);
 process.exit(passed ? 0 : 1);
