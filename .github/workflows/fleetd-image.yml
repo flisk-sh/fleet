@@ -13,7 +13,15 @@ permissions:
   packages: write
 
 jobs:
+  release-gate:
+    name: release-gate
+    uses: flisk-sh/.github/.github/workflows/release-gate.yml@main
+    permissions:
+      contents: read
+      checks: read
+
   publish:
+    needs: release-gate
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
