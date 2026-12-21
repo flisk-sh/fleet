@@ -19,3 +19,8 @@ test('the probe key never calls a tool, and another key is refused', async () =>
   expect(c.error.code).toBe(-32001);
   expect((await rpc(`gelp_${'b2'.repeat(16)}`, { method: 'tools/list' })).status).toBe(401);
 });
+
+test('a GET with the probe key answers 405, as the directory checks expect', async () => {
+  const res = await handle(new Request('https://fleet.flisk.si/mcp', { headers: { authorization: `Bearer ${KEY}` } }), { GEL_PROBE_KEY: KEY }, { providers: [] });
+  expect(res.status).toBe(405);
+});
