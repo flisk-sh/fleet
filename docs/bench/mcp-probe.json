@@ -1,0 +1,121 @@
+{
+ "measuredAt": "2026-12-21T00:34:55.611Z",
+ "url": "https://fleet.flisk.si/mcp",
+ "userAgent": "gel-mcp-probe/1.0 (+https://github.com/flisk-sh/gel)",
+ "auth": "key",
+ "ok": true,
+ "server": {
+  "name": "fleet",
+  "version": "0.2.0"
+ },
+ "protocol": {
+  "modern": true,
+  "legacy": true,
+  "negotiated": "2025-06-18"
+ },
+ "capabilities": [
+  "tools"
+ ],
+ "tools": [
+  {
+   "name": "pod_create",
+   "title": "Pod create",
+   "descriptionLength": 158,
+   "annotations": true,
+   "readOnlyHint": false
+  },
+  {
+   "name": "pod_run",
+   "title": "Pod run",
+   "descriptionLength": 109,
+   "annotations": true,
+   "readOnlyHint": false
+  },
+  {
+   "name": "pod_write_file",
+   "title": "Pod write file",
+   "descriptionLength": 111,
+   "annotations": true,
+   "readOnlyHint": false
+  },
+  {
+   "name": "pod_read_file",
+   "title": "Pod read file",
+   "descriptionLength": 111,
+   "annotations": true,
+   "readOnlyHint": true
+  },
+  {
+   "name": "pod_list",
+   "title": "Pod list",
+   "descriptionLength": 109,
+   "annotations": true,
+   "readOnlyHint": true
+  },
+  {
+   "name": "pod_stop",
+   "title": "Pod stop",
+   "descriptionLength": 82,
+   "annotations": true,
+   "readOnlyHint": false
+  },
+  {
+   "name": "provider_add",
+   "title": "Provider add",
+   "descriptionLength": 190,
+   "annotations": true,
+   "readOnlyHint": true
+  }
+ ],
+ "steps": [
+  {
+   "step": "discover",
+   "method": "server/discover",
+   "required": false,
+   "ok": true,
+   "status": 200,
+   "ms": 595
+  },
+  {
+   "step": "initialize",
+   "method": "initialize",
+   "required": true,
+   "ok": true,
+   "status": 200,
+   "ms": 86
+  },
+  {
+   "step": "initialized",
+   "method": "notifications/initialized",
+   "required": true,
+   "ok": true,
+   "status": 202,
+   "ms": 61
+  },
+  {
+   "step": "tools/list",
+   "method": "tools/list",
+   "required": true,
+   "ok": true,
+   "status": 200,
+   "ms": 80
+  },
+  {
+   "step": "tools/list (2026-07-28)",
+   "method": "tools/list",
+   "required": true,
+   "ok": true,
+   "status": 200,
+   "ms": 74
+  },
+  {
+   "step": "GET",
+   "method": "GET",
+   "required": true,
+   "ok": true,
+   "status": 405,
+   "ms": 51,
+   "error": "undefined: undefined"
+  }
+ ]
+}
