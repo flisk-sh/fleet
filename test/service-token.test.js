@@ -93,6 +93,17 @@ describe('fs1 service tokens on fleet', () => {
     expect((await handle(new Request(`${ORIGIN}/v1/connections`, { headers: { authorization: 'Service', 'x-on-behalf-of': 'octo' } }), e, { providers })).status).toBe(401);
   });
 
+  test('while a key is being replaced, the old and the new one both work', async () => {
+    const e = env();
+    const [before, after] = [KID, '202702190923'];
+    e[`FS1_PUB_SHIP_${after}`] = pubs[`FS1_PUB_LEARN_${KID}`]; // any second pair will do
+    const list = async (kid, signer) => (await go(e, 'ship', 'pod_list', 'GET', '/v1/pods', undefined, { kid, signer })).status;
+    expect([await list(before, 'ship'), await list(after, 'learn')]).toEqual([200, 200]);
+    expect(await list(after, 'ship')).toBe(401);
+    delete e[`FS1_PUB_SHIP_${before}`];
+    expect([await list(before, 'ship'), await list(after, 'learn')]).toEqual([401, 200]);
+  });
+
   test('a refusal does not say why', async () => {
     expect(await (await go(env(), 'learn', 'pod_list', 'GET', '/v1/pods')).json()).toEqual({ error: 'service token refused' });
   });
