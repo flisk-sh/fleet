@@ -1,7 +1,9 @@
-// Which Flisk services may call fleet with an fs1 token, and for what (flisk-sh/connectors ADR 0126 and 0127).
+// Which Flisk services may call fleet with a signed token, and for what (flisk-sh/connectors ADR 0126, 0127 and 0129).
+// The token is a standard JWT (service-jwt.js). The older fs1 format (service-token.js) works until every caller has switched.
 // A change here changes who can start computers and spend a person's money: keep each list to what the caller uses.
 // The public keys are Worker secrets that flisk-sh/secrets sets (FS1_PUB_<CALLER>_<time>). A caller without one is refused.
-import { ServiceTokenError, serviceTokenOf, verifyServiceToken, withPublicKeys } from './service-token.js';
+import { callersWithKeys, ServiceJwtError, serviceJwtOf, verifyServiceJwt } from './service-jwt.js';
+import { ServiceTokenError, serviceTokenOf, verifyServiceToken } from './service-token.js';
 
 const POD = ['pod_create', 'pod_run', 'pod_write_file', 'pod_read_file', 'pod_stop'];
 export const CALLERS = {
@@ -29,7 +31,23 @@ const ROUTES = [
 // The action a route runs, or null: /mcp and the call history have none, so no service token opens them.
 export const actionOf = (method, path) => ROUTES.find(([m, re]) => m === method && re.test(path))?.[2] ?? null;
 
-export const callersOf = (env) => withPublicKeys(CALLERS, env);
+export const callersOf = (env) => callersWithKeys(CALLERS, env);
+
+const refusal = (err) => {
+  if (err instanceof ServiceJwtError || err instanceof ServiceTokenError) return { refused: err.reason };
+  throw err;
+};
+
+// The JWT check for GET /fs1/check, where flisk-sh/secrets tests a new key: null when the request carries no JWT.
+export async function checkJwt(request, { callers, aud, now }) {
+  const testers = Object.fromEntries(Object.entries(callers).map(([iss, { keys }]) => [iss, { keys, actions: ['check'], why: ['cleanup'] }]));
+  try {
+    const jwt = serviceJwtOf(request);
+    return jwt && (await verifyServiceJwt(jwt, { callers: testers, aud, action: 'check', now }));
+  } catch (err) {
+    return refusal(err);
+  }
+}
 
 // Anything that is not a read runs once per token, so a copied token cannot start a second computer or run a second command.
 async function firstUse(env, { jti, exp }, now) {
@@ -40,15 +58,16 @@ async function firstUse(env, { jti, exp }, now) {
 
 // null when the request carries no service token. Else {access} like serviceAccess() in index.js, or {refused: reason}.
 export async function tokenAccess(env, request, { path, origin, now = Math.floor(Date.now() / 1000) }) {
-  if (!/^Service(\s|$)/i.test(request.headers.get('authorization') || '')) return null;
   try {
-    const got = await verifyServiceToken(serviceTokenOf(request), { callers: callersOf(env), aud: origin, action: actionOf(request.method, path), now });
+    const jwt = serviceJwtOf(request);
+    if (!jwt && !/^Service(\s|$)/i.test(request.headers.get('authorization') || '')) return null;
+    const rules = { callers: callersOf(env), aud: origin, action: actionOf(request.method, path), now };
+    const got = jwt ? await verifyServiceJwt(jwt, rules) : await verifyServiceToken(serviceTokenOf(request), rules);
     if (got.why === 'cleanup' && got.action !== 'pod_stop') return { refused: 'why' };
     if (request.method !== 'GET' && !(await firstUse(env, got, now))) return { refused: 'used' };
-    console.log(JSON.stringify({ fs1: got.iss, login: got.login, action: got.action, why: got.why, jti: got.jti }));
+    console.log(JSON.stringify({ service: got.iss, format: jwt ? 'jwt' : 'fs1', login: got.login, action: got.action, why: got.why, jti: got.jti }));
     return { access: { login: got.login, scope: 'full', service: true } };
   } catch (err) {
-    if (!(err instanceof ServiceTokenError)) throw err;
-    return { refused: err.reason };
+    return refusal(err);
   }
 }

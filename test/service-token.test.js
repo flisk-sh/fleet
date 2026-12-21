@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { handle } from '../src/index.js';
 import { actionOf, CALLERS } from '../src/service-callers.js';
+import { signServiceJwt } from '../src/service-jwt.js';
 import { signServiceToken } from '../src/service-token.js';
 import { fakeD1 } from './d1.js';
 
@@ -24,13 +25,20 @@ const providers = {
   fake: { label: 'Fake', keyHeader: 'X-Fake-Key', price: () => 0.01, create: async () => ({ id: `p${++created}` }), run: async (key, id, command) => ({ stdout: command, stderr: '', exitCode: 0 }), stop: async () => {} },
 };
 const env = () => ({ DB: fakeD1(SCHEMA), PUBLIC_ORIGIN: ORIGIN, SESSION_SECRET: 's', PROVIDER_KEYS_SECRET: 'p'.repeat(40), ...pubs });
+// Every test below runs for both formats until the last caller has left fs1.
+const FORMATS = { jwt: [signServiceJwt, 'Bearer'], fs1: [signServiceToken, 'Service'] };
+let signer, scheme;
 const sign = (iss, action, over = {}) =>
-  signServiceToken({ iss, kid: KID, aud: ORIGIN, login: 'octo', action, why: 'person', ...over }, priv[over.signer || iss], Date.now() / 1000);
+  signer({ iss, kid: KID, aud: ORIGIN, login: 'octo', action, why: 'person', ...over }, priv[over.signer || iss], Date.now() / 1000);
 const send = (e, method, path, token, body, headers = {}) =>
-  handle(new Request(`${ORIGIN}${path}`, { method, headers: { ...(token ? { authorization: `Service ${token}` } : {}), ...headers }, body: body === undefined ? undefined : JSON.stringify(body) }), e, { providers });
+  handle(new Request(`${ORIGIN}${path}`, { method, headers: { ...(token ? { authorization: `${scheme} ${token}` } : {}), ...headers }, body: body === undefined ? undefined : JSON.stringify(body) }), e, { providers });
 const go = async (e, iss, action, method, path, body, over) => send(e, method, path, await sign(iss, action, over), body);
 
-describe('fs1 service tokens on fleet', () => {
+describe.each(Object.keys(FORMATS))('service tokens on fleet: %s', (format) => {
+  beforeAll(() => {
+    [signer, scheme] = FORMATS[format];
+  });
+
   test('ship connects a provider, then starts, runs and stops a computer', async () => {
     const e = env();
     expect((await go(e, 'ship', 'connect_provider', 'PUT', '/v1/connections/fake', { key: 'provider-key-1234' })).status).toBe(200);
@@ -89,7 +97,9 @@ describe('fs1 service tokens on fleet', () => {
     await go(e, 'ship', 'connect_provider', 'PUT', '/v1/connections/fake', { key: 'provider-key-1234' });
     const other = await send(e, 'GET', '/v1/connections', await sign('ship', 'connections', { login: 'mallory' }), undefined, { 'x-on-behalf-of': 'octo' });
     expect((await other.json()).connections).toEqual({});
-    expect((await send(e, 'GET', '/v1/connections', 'x'.repeat(40), undefined, { 'x-on-behalf-of': 'octo' })).status).toBe(401);
+    const [head, payload] = (await sign('ship', 'connections')).split('.');
+    expect((await send(e, 'GET', '/v1/connections', `${head}.${payload}.AAAA`, undefined, { 'x-on-behalf-of': 'octo' })).status).toBe(401);
+    expect((await handle(new Request(`${ORIGIN}/v1/connections`, { headers: { authorization: `Service ${'x'.repeat(40)}`, 'x-on-behalf-of': 'octo' } }), e, { providers })).status).toBe(401);
     expect((await handle(new Request(`${ORIGIN}/v1/connections`, { headers: { authorization: 'Service', 'x-on-behalf-of': 'octo' } }), e, { providers })).status).toBe(401);
   });
 

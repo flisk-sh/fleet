@@ -8,5 +8,8 @@
     "grasp": "bun scripts/grasp.mjs",
     "gen": "bun scripts/gen-providers.mjs",
     "prepare": "git config core.hooksPath .githooks || true; bun scripts/gen-providers.mjs || true"
+  },
+  "dependencies": {
+    "jose": "6.3.1"
   }
 }

@@ -4,7 +4,7 @@ import { createPod, publicUrl, readFile, runPod, stopPod, priceTable, writeFile,
 import { handleMcp } from './mcp.js';
 import { addCall, CallCounter, totalCalls } from './counter.js';
 import { isProbeKey } from './probe-key.js';
-import { callersOf, tokenAccess } from './service-callers.js';
+import { callersOf, checkJwt, tokenAccess } from './service-callers.js';
 import { answerCheck, CHECK_PATH } from './service-token.js';
 import { SERVER_CARD_PATHS, serverCardJson } from './server-card.js';
 import { bearer, githubAuthorizeUrl, githubLogin } from './auth.js';
@@ -256,7 +256,11 @@ async function handleCore(request, env = {}, opts = {}) {
   // Liveness for uptime probes: no key, no database read, so it stays up when D1 is slow.
   if (request.method === 'GET' && path === '/health') return json(200, { status: 'ok' });
   // flisk-sh/secrets tests a new service key here before it gives the caller its half (its ADR 0033).
-  if (request.method === 'GET' && path === CHECK_PATH) return answerCheck(request, { callers: callersOf(env), aud: origin, now: Math.floor(Date.now() / 1000) });
+  if (request.method === 'GET' && path === CHECK_PATH) {
+    const rules = { callers: callersOf(env), aud: origin, now: Math.floor(Date.now() / 1000) };
+    const jwt = await checkJwt(request, rules);
+    return jwt ? new Response(null, { status: jwt.refused ? 401 : 204, headers: { 'cache-control': 'no-store' } }) : answerCheck(request, rules);
+  }
   // The number of MCP tool calls so far (src/counter.js), public: what GEL's endowment check reads.
   if (request.method === 'GET' && path === '/api/count') {
     const made = env.COUNTER ? await totalCalls(env.COUNTER) : undefined;
@@ -465,7 +469,7 @@ async function handleCore(request, env = {}, opts = {}) {
   // The signed service token (src/service-callers.js) replaces that secret; both work until every caller has switched.
   const token = await tokenAccess(env, request, { path, origin });
   if (token?.refused) {
-    console.warn(`fs1 refused: ${token.refused}`);
+    console.warn(`service token refused: ${token.refused}`);
     return json(401, { error: 'service token refused' });
   }
   const service = token?.access || serviceAccess(env, request);
