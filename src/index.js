@@ -4,6 +4,8 @@ import { createPod, publicUrl, readFile, runPod, stopPod, priceTable, writeFile,
 import { handleMcp } from './mcp.js';
 import { addCall, CallCounter, totalCalls } from './counter.js';
 import { isProbeKey } from './probe-key.js';
+import { callersOf, tokenAccess } from './service-callers.js';
+import { answerCheck, CHECK_PATH } from './service-token.js';
 import { SERVER_CARD_PATHS, serverCardJson } from './server-card.js';
 import { bearer, githubAuthorizeUrl, githubLogin } from './auth.js';
 import { esc, homePage, messagePage, notFoundPage, shell } from './page.js';
@@ -253,6 +255,8 @@ async function handleCore(request, env = {}, opts = {}) {
   }
   // Liveness for uptime probes: no key, no database read, so it stays up when D1 is slow.
   if (request.method === 'GET' && path === '/health') return json(200, { status: 'ok' });
+  // flisk-sh/secrets tests a new service key here before it gives the caller its half (its ADR 0033).
+  if (request.method === 'GET' && path === CHECK_PATH) return answerCheck(request, { callers: callersOf(env), aud: origin, now: Math.floor(Date.now() / 1000) });
   // The number of MCP tool calls so far (src/counter.js), public: what GEL's endowment check reads.
   if (request.method === 'GET' && path === '/api/count') {
     const made = env.COUNTER ? await totalCalls(env.COUNTER) : undefined;
@@ -458,7 +462,13 @@ async function handleCore(request, env = {}, opts = {}) {
 
   // A trusted site (chat.flisk.si) signs users in itself and calls the API for them: the shared secret plus
   // X-On-Behalf-Of: <GitHub login>. Such a call is full access for that login and may also connect provider keys.
-  const service = serviceAccess(env, request);
+  // The signed service token (src/service-callers.js) replaces that secret; both work until every caller has switched.
+  const token = await tokenAccess(env, request, { path, origin });
+  if (token?.refused) {
+    console.warn(`fs1 refused: ${token.refused}`);
+    return json(401, { error: 'service token refused' });
+  }
+  const service = token?.access || serviceAccess(env, request);
   const access = service || (await accessForKey(env, bearer(request)));
   const login = access?.login;
   if (!login) return json(401, { error: `missing, revoked or unknown fleet key. Create one at ${origin}/console?section=keys and send it as "Authorization: Bearer fleet_..."` });

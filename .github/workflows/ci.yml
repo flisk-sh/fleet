@@ -27,6 +27,8 @@ jobs:
         with:
           bun-version: 1.4.3
       - run: bun test
+      - name: The service token file matches flisk-sh/connectors
+        run: bun scripts/sync-service-token.mjs --check
       - name: Grasp guard (a newcomer can repeat the core of each text)
         run: bun scripts/grasp.mjs
 
