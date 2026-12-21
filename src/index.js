@@ -439,7 +439,8 @@ async function handleCore(request, env = {}, opts = {}) {
   }
 
   // GEL's probe key: the MCP handshake and tools/list for the directory checks, never a tool call.
-  if (path === '/mcp' && request.method === 'POST' && (await isProbeKey(env, request))) {
+  if (path === '/mcp' && (await isProbeKey(env, request))) {
+    if (request.method !== 'POST') return json(405, { error: 'POST only' });
     const message = await readJson(request);
     if (!message) return json(400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'body is not JSON' } });
     if (message.method === 'tools/call') return json(200, { jsonrpc: '2.0', id: message.id ?? null, error: { code: -32001, message: "This is GEL's probe key: it can list the tools but not call them." } });
