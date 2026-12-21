@@ -26,6 +26,15 @@ directory = "./web"
 binding = "TRACES"
 service = "flisk-traces"
 
+# The count of MCP tool calls (src/counter.js), numbers only. Deploy creates the object.
+[[durable_objects.bindings]]
+name = "COUNTER"
+class_name = "CallCounter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CallCounter"]
+
 [vars]
 PUBLIC_ORIGIN = "https://fleet.flisk.si"
 

@@ -28,7 +28,7 @@ export function aboutPage() {
 </section>
 <section class="sec">
 <h2>What fleet stores</h2>
-<p>Fleet keys are stored only as SHA-256 hashes. Provider keys you connect in the cabinet are stored encrypted under a Worker secret, and provider keys sent in headers are never stored. Pod facts and usage history live in Cloudflare D1. Sessions are signed cookies, not stored. The <a href="https://github.com/flisk-sh/fleet#what-fleet-stores">README</a> lists every row fleet writes, and <a href="/privacy">the privacy page</a> sums it up.</p>
+<p>Fleet keys are stored only as SHA-256 hashes. Provider keys you connect in the cabinet are stored encrypted under a Worker secret, and provider keys sent in headers are never stored. Pod facts and usage history live in Cloudflare D1. Sessions are signed cookies, not stored. MCP tool calls are counted (see below). The <a href="https://github.com/flisk-sh/fleet#what-fleet-stores">README</a> lists every row fleet writes, and <a href="/privacy">the privacy page</a> sums it up.</p>
 </section>
 <section class="sec">
 <p>Questions? Write to <a href="mailto:hello@flisk.sh">hello@flisk.sh</a> or use <a href="https://github.com/flisk-sh/fleet/issues">GitHub issues</a>.</p>
@@ -90,6 +90,7 @@ export function privacyPage() {
 <section class="sec">
 <h2>Pods and usage</h2>
 <p>For the cabinet, fleet stores pod facts in Cloudflare D1: provider, size, price, start and stop times, and which providers failed first. The pod id is cut at the first tilde, so a provider access token is never stored. A usage log keeps one row per pod call: pod id, time, status, duration and, for a run, the first 200 characters of the command and its exit code, and for a file call the path. Environment variables sent with a command are not recorded, so keep secrets there.</p>
+<p>Each time an MCP tool is called, fleet adds one to a total for that tool, kept in Cloudflare Durable Object storage. It stores the tool's name and the number, and nothing about the call: no login, key, IP address, arguments or result. The total is public at <a href="/api/count">/api/count</a>.</p>
 </section>
 <section class="sec">
 <h2>Analytics and sharing</h2>
