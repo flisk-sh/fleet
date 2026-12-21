@@ -63,5 +63,8 @@
     "worker-request-budget": "needs bench/worker-usage.json measured from the Cloudflare account (gel worker-usage --account <id>); no account id or token is available here, not inventing numbers",
     "curl-https-only": "the scripts now pass --proto =https; the remaining hit is fleetd/Dockerfile line 3 which only apt-installs the curl package (guard false positive, reported as a GEL bug)",
     "risk-history": "src/podlytics.js is a hot file (many recent fixes), so any one-line change scores high; the D1 table-prefix rename (fleet_calls) must touch it, not a sign of risk in this change"
+  },
+  "mcp_server": {
+    "url": "https://fleet.flisk.si/mcp"
   }
 }
