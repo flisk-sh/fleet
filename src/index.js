@@ -2,6 +2,7 @@ import { traced } from './trace.js';
 import { PROVIDERS } from './providers/index.js';
 import { createPod, publicUrl, readFile, runPod, stopPod, priceTable, writeFile, DEFAULT_SIZE } from './route.js';
 import { handleMcp } from './mcp.js';
+import { addCall, CallCounter, totalCalls } from './counter.js';
 import { isProbeKey } from './probe-key.js';
 import { SERVER_CARD_PATHS, serverCardJson } from './server-card.js';
 import { bearer, githubAuthorizeUrl, githubLogin } from './auth.js';
@@ -23,6 +24,8 @@ import { DEMO_PROVIDERS, demoPage, demoRun } from './demo.js';
 import { fieldsOf, joinFields } from './providers/fields.js';
 import { clearSession, makeSession, readSession, sameOrigin } from './session.js';
 import { withSecurityHeaders } from './security-headers.js';
+
+export { CallCounter };
 
 const SECURITY = {
   'x-content-type-options': 'nosniff',
@@ -250,6 +253,11 @@ async function handleCore(request, env = {}, opts = {}) {
   }
   // Liveness for uptime probes: no key, no database read, so it stays up when D1 is slow.
   if (request.method === 'GET' && path === '/health') return json(200, { status: 'ok' });
+  // The number of MCP tool calls so far (src/counter.js), public: what GEL's endowment check reads.
+  if (request.method === 'GET' && path === '/api/count') {
+    const made = env.COUNTER ? await totalCalls(env.COUNTER) : undefined;
+    return made === undefined ? json(503, { error: 'Count unavailable' }) : json(200, { made });
+  }
   if (request.method === 'GET' && path === '/robots.txt') {
     return new Response(robotsTxt(), { headers: { 'content-type': 'text/plain', 'cache-control': 'public, max-age=3600' } });
   }
@@ -470,7 +478,9 @@ async function handleCore(request, env = {}, opts = {}) {
     return res;
   }
   const keys = await keysFor(request, env, login, providers);
-  const ctx = { ...podCtx(env, login, fetchImpl, waitUntil), scope: access.scope };
+  // GEL's own checks (user agent "gel-...") are not someone using a tool.
+  const counts = env.COUNTER && waitUntil && !request.headers.get('user-agent')?.startsWith('gel-');
+  const ctx = { ...podCtx(env, login, fetchImpl, waitUntil), scope: access.scope, onCall: counts ? (tool) => waitUntil(addCall(env.COUNTER, tool)) : undefined };
   // A read-only key may list pods and read their files and history.
   const readOnlyCall = request.method === 'GET' && (path === '/v1/pods' || /^\/v1\/pods\/[^/]+\/(?:files|history)$/.test(path));
 

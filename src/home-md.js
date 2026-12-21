@@ -57,7 +57,7 @@ pod_create, pod_run, pod_write_file, pod_read_file, pod_list, pod_stop and provi
 
 Fleet keys only as SHA-256 hashes. Provider keys you connect in the cabinet are stored encrypted under a Worker secret;
 keys sent in headers are never stored. Pod facts and usage history live in Cloudflare D1. Sessions are signed cookies,
-not stored. See the README for the full list.
+not stored. MCP tool calls are counted: a tool name and a total, nothing about the call or the caller. See the README for the full list.
 
 ## Links
 

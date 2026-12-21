@@ -50,7 +50,8 @@
     "public-tmp-dir": "report",
     "sri-integrity": "report",
     "docker-pip-binary": "report",
-    "vite-client-types": "report"
+    "vite-client-types": "report",
+    "shared-files": "block"
   },
   "next_cta": {
     "rendered": {

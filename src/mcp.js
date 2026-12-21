@@ -120,6 +120,7 @@ export async function handleMcp(message, providers, keys, ctx) {
   if (method === 'ping') return reply(id, {});
   if (method === 'tools/list') return reply(id, { tools: ctx?.scope === 'read' ? TOOLS.filter((t) => READ_ONLY_TOOLS.includes(t.name)) : TOOLS });
   if (method === 'tools/call') {
+    if (TOOLS.some((t) => t.name === params?.name)) ctx?.onCall?.(params.name);
     const args = params?.arguments || {};
     if (ctx?.scope === 'read' && !READ_ONLY_TOOLS.includes(params?.name) && TOOLS.some((t) => t.name === params?.name)) {
       return fail(id, -32001, `${params.name} is not allowed: this fleet key is read-only (it can call ${READ_ONLY_TOOLS.join(', ')})`);
