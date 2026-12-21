@@ -74,3 +74,10 @@ CREATE TABLE IF NOT EXISTS fleet_prefs (
   default_provider TEXT NOT NULL,
   updated TEXT NOT NULL
 );
+
+-- Service tokens (fs1) already used for a call that is not a read, so a copied one is refused. A row goes once the token has expired.
+CREATE TABLE IF NOT EXISTS fleet_service_tokens (
+  jti TEXT PRIMARY KEY,
+  exp INTEGER NOT NULL           -- unix seconds
+);
+CREATE INDEX IF NOT EXISTS fleet_service_tokens_exp ON fleet_service_tokens (exp);

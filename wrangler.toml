@@ -48,3 +48,4 @@ PUBLIC_ORIGIN = "https://fleet.flisk.si"
 #                                                  for a signed-in user (X-On-Behalf-Of) and connect provider keys for them. Anyone who has it
 #                                                  can act as any login, so keep it a secret and unset where no trusted site exists.
 #   SERVICE_SECRET_<NAME>   one per extra trusted site (SERVICE_SECRET_SHIP for ship.flisk.si). Same rules; set with scripts/link-site.sh in the ship repo.
+#   FS1_PUB_<CALLER>_<time>  public keys of the Flisk services that sign their calls (src/service-callers.js). Set by flisk-sh/secrets, never by hand.
