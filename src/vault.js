@@ -1,4 +1,4 @@
-// Provider keys a user connects in the cabinet are stored encrypted with AES-GCM (Web Crypto).
+// Provider keys a user connects in the Console are stored encrypted with AES-GCM (Web Crypto).
 // The encryption key comes from the PROVIDER_KEYS_SECRET secret, never from the database, so a copy of the database
 // alone cannot reveal a provider key. Each value gets its own random 12-byte IV: base64(iv || ciphertext).
 const enc = new TextEncoder();

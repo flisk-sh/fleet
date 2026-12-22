@@ -44,7 +44,7 @@ export const STR = {
     heroNote: 'Give that line to your agent and it sets itself up. The demo pod needs a GitHub sign-in and no provider account.',
     s1k: '01 / Sign in',
     s1b: 'Get a fleet key',
-    s1t: (a) => `With GitHub, in the cabinet. ${a('Get your key >>>')}`,
+    s1t: (a) => `With GitHub, in the Console. ${a('Get your key >>>')}`,
     s2k: '02 / Connect',
     s2b: 'Your own provider',
     s2t: (a, names, more) => `${a('Connect one')}: paste a ${names} key once. ${more} more are built and waiting for tests.`,

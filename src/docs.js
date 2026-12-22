@@ -148,9 +148,9 @@ const ERRORS = [
 ];
 
 // One row per provider, from the provider files. A credential with several parts goes in one header, the parts
-// joined with ":" in this order (the cabinet's Providers page has one input per part and does the joining).
+// joined with ":" in this order (the Console's Providers page has one input per part and does the joining).
 const headerRows = () => [
-  ['Authorization', 'Bearer fleet_…, your fleet key from the cabinet. With connected providers this is the only header you need.'],
+  ['Authorization', 'Bearer fleet_…, your fleet key from the Console. With connected providers this is the only header you need.'],
   ...Object.values(PROVIDERS)
     .filter((p) => !p.demo)
     .map((p) => {
@@ -183,7 +183,7 @@ description: Start Linux pods for an agent on the cheapest sandbox provider the 
 
 # fleet
 
-One API for every agent pod. Fleet starts each pod on the cheapest provider you have a key for and moves to the next one when a provider fails. Provider keys the user connects in the cabinet are stored encrypted; keys sent in headers are never stored.
+One API for every agent pod. Fleet starts each pod on the cheapest provider you have a key for and moves to the next one when a provider fails. Provider keys the user connects in the Console are stored encrypted; keys sent in headers are never stored.
 
 ## Set up
 
@@ -257,9 +257,9 @@ ${nav}
 <h2>Get started</h2>
 <p>Give your agent one line, and it sets itself up:</p>
 <div class="cmd"><code>set up ${esc(origin)}/SKILL.md</code><button type="button" data-copy="set up ${esc(origin)}/SKILL.md">Copy</button></div>
-<p>Or by hand: make a fleet key in the <a href="/console?section=keys">cabinet</a>, get a key from at least one provider, and start a pod. To try with no provider account, send <code>X-Demo-Key: demo</code>.</p>
+<p>Or by hand: make a fleet key in the <a href="/console?section=keys">Console</a>, get a key from at least one provider, and start a pod. To try with no provider account, send <code>X-Demo-Key: demo</code>.</p>
 </section>
-<section class="ep" id="headers"><h2>Keys and headers</h2><p>Connect each provider once on the cabinet's Providers page and fleet keeps the key encrypted, so calls need only the fleet key. Or send a provider key with each call in its header; header keys are never stored. A header key wins over a connected one.</p><div class="scroll"><table><tr><th>Header</th><th>What goes in it</th></tr>${HEADERS.map(([h, t, id, label]) => `<tr><td class="n"><span class="ptag">${id ? logoSvg(id, label, 18) : ''}${esc(h)}</span></td><td>${esc(t)}</td></tr>`).join('')}</table></div></section>
+<section class="ep" id="headers"><h2>Keys and headers</h2><p>Connect each provider once on the Console's Providers page and fleet keeps the key encrypted, so calls need only the fleet key. Or send a provider key with each call in its header; header keys are never stored. A header key wins over a connected one.</p><div class="scroll"><table><tr><th>Header</th><th>What goes in it</th></tr>${HEADERS.map(([h, t, id, label]) => `<tr><td class="n"><span class="ptag">${id ? logoSvg(id, label, 18) : ''}${esc(h)}</span></td><td>${esc(t)}</td></tr>`).join('')}</table></div></section>
 ${sections}
 <section class="ep" id="mcp"><h2>MCP</h2><p>The same calls as tools for Claude Code, Cursor or any MCP client: pod_create, pod_run, pod_write_file, pod_read_file, pod_list, pod_stop, and provider_add (how to add your provider).</p>
 <div class="tabs" data-tabs><div class="tabbar"><button type="button" class="on" data-tab="cc">Claude Code</button><button type="button" data-tab="cu">Cursor</button><button type="button" class="cp" data-copy-tab>Copy</button></div>
@@ -272,7 +272,7 @@ ${sections}
     "headers": { "Authorization": "Bearer fleet_...", "X-Daytona-Key": "..." }
 } } }</pre></div></section>
 <section class="ep" id="errors"><h2>Errors</h2><div class="scroll"><table><tr><th>Code</th><th>Meaning</th></tr>${ERRORS.map(([c, t]) => `<tr><td class="n">${c}</td><td>${esc(t)}</td></tr>`).join('')}</table></div></section>
-<section class="ep" id="limits"><h2>Limits</h2><p>Each account: at most 120 calls a minute and 300 pod starts a day. Every API answer carries <code>RateLimit-Limit</code>, <code>RateLimit-Remaining</code> and <code>RateLimit-Reset</code> (the same numbers appear as <code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining</code> and <code>X-RateLimit-Reset</code> for older clients), so an agent can slow down before it is stopped; a 429 adds <code>Retry-After</code> with the seconds to wait. In the cabinet you can set lower ones of your own: pods a day, the largest pod, and how long a pod may live before its provider stops it.</p></section>
+<section class="ep" id="limits"><h2>Limits</h2><p>Each account: at most 120 calls a minute and 300 pod starts a day. Every API answer carries <code>RateLimit-Limit</code>, <code>RateLimit-Remaining</code> and <code>RateLimit-Reset</code> (the same numbers appear as <code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining</code> and <code>X-RateLimit-Reset</code> for older clients), so an agent can slow down before it is stopped; a 429 adds <code>Retry-After</code> with the seconds to wait. In the Console you can set lower ones of your own: pods a day, the largest pod, and how long a pod may live before its provider stops it.</p></section>
 <section class="ep" id="versioning"><h2>Versioning and deprecation</h2><p>The API is versioned in the path: everything under <code>/v1</code> stays compatible. Adding a field, an optional parameter, a provider or a new endpoint is not a breaking change and ships without notice. A breaking change ships as a new path (<code>/v2</code>), and <code>/v1</code> keeps answering. An endpoint that will go away sends the <code>Deprecation</code> header (RFC 9745) with the date the decision was made and the <code>Sunset</code> header (RFC 8594) with the last day it answers, at least 90 days ahead; the same date is announced in the repository changelog. Versioning rules apply to the MCP tools the same way.</p></section>
 </article>
 </div>

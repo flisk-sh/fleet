@@ -42,7 +42,7 @@ const html = (body, status = 200, extra = {}) => new Response(body, { status, he
 export const isLocalHost = (h) => h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || /\.(localhost|test)$/.test(h);
 const redirect = (location, extra = {}) => new Response(null, { status: 303, headers: { location, ...extra } });
 
-// The provider keys for one call: keys the user connected in the cabinet, then any sent in headers (headers win).
+// The provider keys for one call: keys the user connected in the Console, then any sent in headers (headers win).
 // Header keys are never written anywhere.
 async function keysFor(request, env, login, providers) {
   const stored = vaultReady(env) ? await connectedKeys(env, login).catch(() => ({})) : {};
@@ -70,7 +70,7 @@ const readJson = async (request) => {
   }
 };
 
-// Only our own cabinet pages: never another site, never a protocol-relative "//host".
+// Only our own Console pages: never another site, never a protocol-relative "//host".
 export function safeNext(next) {
   const n = String(next || '');
   return /^\/console(\?[\w=&%.-]*)?$/.test(n) ? n : '/console';
@@ -119,7 +119,7 @@ const podCtx = (env, login, fetchImpl, waitUntil = null) => {
   };
 };
 
-// "Try a pod" in the cabinet: start, run one command, always stop, and time each step. The provider key is used for this call only.
+// "Try a pod" in the Console: start, run one command, always stop, and time each step. The provider key is used for this call only.
 async function tryPod(request, env, login, providers, fetchImpl, waitUntil = null) {
   const body = await readJson(request);
   const provider = String(body?.provider || '');
@@ -442,7 +442,7 @@ async function handleCore(request, env = {}, opts = {}) {
   }
 
   if (path === '/v1/connections' || path.startsWith('/v1/connections/')) {
-    if (!service) return apiJson(403, { error: 'provider keys can only be connected from the cabinet or a trusted site' });
+    if (!service) return apiJson(403, { error: 'provider keys can only be connected from the Console or a trusted site' });
     if (!vaultReady(env)) return apiJson(503, { error: 'connecting providers is not set up on this copy of fleet' });
     if (request.method === 'GET' && path === '/v1/connections') return apiJson(200, { connections: await listConnections(env, login) });
     const cm = /^\/v1\/connections\/([a-z0-9]+)$/.exec(path);

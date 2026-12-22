@@ -41,7 +41,7 @@ PUBLIC_ORIGIN = "https://fleet.flisk.si"
 # Secrets (GitHub OAuth app with callback https://fleet.flisk.si/auth/callback):
 #   bunx wrangler@4 secret put GITHUB_CLIENT_ID
 #   bunx wrangler@4 secret put GITHUB_CLIENT_SECRET
-#   bunx wrangler@4 secret put SESSION_SECRET      any long random string; signs the cabinet's session cookie
+#   bunx wrangler@4 secret put SESSION_SECRET      any long random string; signs the Console's session cookie
 #   bunx wrangler@4 secret put PROVIDER_KEYS_SECRET  at least 32 random characters; encrypts connected provider keys.
 #                                                  Changing it makes every connected key unreadable (users reconnect).
 #   FS1_PUB_<CALLER>_<time>  public keys of the Flisk services that sign their calls (src/service-callers.js). Set by flisk-sh/secrets, never by hand.

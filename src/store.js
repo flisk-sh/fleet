@@ -234,7 +234,7 @@ export async function setLimits(env, login, l) {
     .run();
 }
 
-// ---- provider keys connected once in the cabinet (encrypted; see vault.js)
+// ---- provider keys connected once in the Console (encrypted; see vault.js)
 
 export async function connectProvider(env, login, provider, key) {
   const clean = String(key || '').trim();

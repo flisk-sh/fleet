@@ -23,7 +23,7 @@ export function pickOrder(providers, keys, size, { provider, order } = {}) {
   }
   if (!have.length) {
     const headers = Object.values(providers).map((p) => p.keyHeader).join(', ');
-    return { error: `no provider key: connect a provider in the cabinet, or send one of: ${headers}` };
+    return { error: `no provider key: connect a provider in the Console, or send one of: ${headers}` };
   }
   if (Array.isArray(order) && order.length) {
     const unknown = order.find((name) => !providers[name]);
@@ -65,9 +65,9 @@ async function createPodInner(providers, keys, body, ctx = {}) {
   const picked = pickOrder(providers, keys, size, body);
   if (picked.error) return { status: 400, error: picked.error };
   const lim = ctx.getLimits ? await ctx.getLimits() : ctx.limits;
-  if (lim && (size.cpu > lim.maxCpu || size.ram > lim.maxRam)) return { status: 400, error: `over your own limit: at most ${lim.maxCpu} vCPU and ${lim.maxRam} GB a pod. Change it in the cabinet under Limits` };
+  if (lim && (size.cpu > lim.maxCpu || size.ram > lim.maxRam)) return { status: 400, error: `over your own limit: at most ${lim.maxCpu} vCPU and ${lim.maxRam} GB a pod. Change it in the Console under Limits` };
   if (lim) size.ttl = lim.lifetimeMin * 60;
-  if (ctx.allowCreate && !(await ctx.allowCreate())) return { status: 429, error: 'daily pod limit reached for this account. It resets at midnight UTC; you can change it in the cabinet under Limits' };
+  if (ctx.allowCreate && !(await ctx.allowCreate())) return { status: 429, error: 'daily pod limit reached for this account. It resets at midnight UTC; you can change it in the Console under Limits' };
   const failed = [];
   for (const name of picked.order) {
     try {
