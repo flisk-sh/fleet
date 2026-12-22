@@ -130,3 +130,35 @@ describe('service JWTs on fleet', () => {
     expect(actionOf('POST', '/mcp')).toBeNull();
   });
 });
+
+describe('the GitHub id in a service token (sub_id)', () => {
+  const withId = (stored) => {
+    const e = env();
+    e.DB.raw.query('INSERT INTO fleet_people (login, github_id) VALUES (?, ?)').run('octo', stored);
+    return e;
+  };
+  const list = (e, over) => go(e, 'ship', 'pod_list', 'GET', '/v1/pods', undefined, over);
+
+  test('the stored id is let in', async () => {
+    expect((await list(withId(7), { githubId: 7 })).status).toBe(200);
+  });
+
+  test('another id is refused, and nothing runs', async () => {
+    const e = withId(7);
+    expect((await go(e, 'ship', 'connect_provider', 'PUT', '/v1/connections/fake', { key: 'provider-key-1234' }, { githubId: 8 })).status).toBe(401);
+    expect(e.DB.raw.query('SELECT count(*) AS n FROM fleet_provider_keys').get().n).toBe(0);
+    expect((await list(e, { githubId: 8 })).status).toBe(401);
+  });
+
+  test('no id in the token, or none stored, works as before', async () => {
+    expect((await list(withId(7))).status).toBe(200);
+    expect((await list(withId(null), { githubId: 8 })).status).toBe(200);
+    expect((await list(env(), { githubId: 8 })).status).toBe(200);
+  });
+
+  test('a token does not fill an empty id: it cannot tell a reused name', async () => {
+    const e = withId(null);
+    await list(e, { githubId: 8 });
+    expect(e.DB.raw.query('SELECT github_id FROM fleet_people').get().github_id).toBeNull();
+  });
+});
