@@ -4,7 +4,8 @@ import { createPod, publicUrl, readFile, runPod, stopPod, priceTable, writeFile,
 import { handleMcp } from './mcp.js';
 import { addCall, CallCounter, totalCalls } from './counter.js';
 import { isProbeKey } from './probe-key.js';
-import { callersOf, CHECK_PATH, checkJwt, tokenAccess } from './service-callers.js';
+import { CHECK_PATH, checkJwt, testersOf, tokenAccess } from './service-callers.js';
+import { personRoute } from './person.js';
 import { SERVER_CARD_PATHS, serverCardJson } from './server-card.js';
 import { bearer } from './auth.js';
 import { esc, homePage, messagePage, notFoundPage, shell } from './page.js';
@@ -217,10 +218,13 @@ async function handleCore(request, env = {}, opts = {}) {
   if (request.method === 'GET' && path === '/health') return json(200, { status: 'ok' });
   // flisk-sh/secrets tests a new service key here before it gives the caller its half (its ADR 0033).
   if (request.method === 'GET' && path === CHECK_PATH) {
-    const rules = { callers: callersOf(env), aud: origin, now: Math.floor(Date.now() / 1000) };
+    const rules = { callers: testersOf(env), aud: origin, now: Math.floor(Date.now() / 1000) };
     const jwt = await checkJwt(request, rules);
     return new Response(null, { status: jwt && !jwt.refused ? 204 : 401, headers: { 'cache-control': 'no-store' } });
   }
+  // A person downloads or deletes their data on account.flisk.si (flisk-sh/connectors ADR 0136).
+  const person = await personRoute(env, request, { origin, providers, fetchImpl });
+  if (person) return person;
   // The number of MCP tool calls so far (src/counter.js), public: what GEL's endowment check reads.
   if (request.method === 'GET' && path === '/api/count') {
     const made = env.COUNTER ? await totalCalls(env.COUNTER) : undefined;
