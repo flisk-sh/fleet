@@ -2,6 +2,7 @@
 // The token is a standard JWT (service-jwt.js), sent as Authorization: Bearer <jwt>. It is the only way a service calls fleet.
 // A change here changes who can start computers and spend a person's money: keep each list to what the caller uses.
 // The public keys are Worker secrets that flisk-sh/secrets sets (FS1_PUB_<CALLER>_<time>). A caller without one is refused.
+import { ownsName } from './people.js';
 import { callersWithKeys, ServiceJwtError, serviceJwtOf, verifyServiceJwt } from './service-jwt.js';
 
 const POD = ['pod_create', 'pod_run', 'pod_write_file', 'pod_read_file', 'pod_stop'];
@@ -68,6 +69,8 @@ export async function tokenAccess(env, request, { path, origin, now = Math.floor
     const rules = { callers: callersOf(env), aud: origin, action: actionOf(request.method, path), now };
     const got = await verifyServiceJwt(jwt, rules);
     if (got.why === 'cleanup' && got.action !== 'pod_stop') return { refused: 'why' };
+    // A token that names the GitHub id (sub_id) is held to it like a sign-in: rows of another account stay shut.
+    if (!(await ownsName(env, got.login, got.githubId))) return { refused: 'sub_id' };
     if (request.method !== 'GET' && !(await firstUse(env, got, now))) return { refused: 'used' };
     console.log(JSON.stringify({ service: got.iss, login: got.login, action: got.action, why: got.why, jti: got.jti }));
     return { access: { login: got.login, scope: 'full', service: true } };
