@@ -22,12 +22,12 @@ describe('free-key button on the home hero', () => {
     expect(`${h1} ${lead}`).not.toMatch(/\b(pod|endpoint|MCP|inference|orchestration)\b/i);
   });
   test('/auth/start ignores the utm params and keeps next', async () => {
-    const env = { DB: {}, SESSION_SECRET: 'x'.repeat(40), GITHUB_CLIENT_ID: 'id', GITHUB_CLIENT_SECRET: 's' };
+    const env = { DB: {}, SESSION_SECRET: 'x'.repeat(40), LOGIN_PUBLIC_KEY: 'key' };
     const href = /<a class="b inv[^"]*"[^>]* href="([^"]+)"/.exec(html)[1];
     const res = await handle(new Request(`https://fleet.test${href}`), env);
     expect(res.status).toBe(302);
-    expect(res.headers.get('location')).toContain('github.com/login/oauth/authorize');
-    expect(res.headers.getSetCookie().join(';')).toContain('fleet_next=%2Fconsole%3Fsection%3Dkeys');
+    expect(res.headers.get('location')).toContain('https://login.flisk.si/start?return=');
+    expect(res.headers.getSetCookie().join(';')).toContain('.%2Fconsole%3Fsection%3Dkeys');
   });
 });
 
