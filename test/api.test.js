@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { handle } from '../src/index.js';
 import { createKey } from '../src/store.js';
-import { makeSession } from '../src/session.js';
+import { makeSession } from './session.js';
 
 import { readFileSync } from 'node:fs';
 import { fakeD1 } from './d1.js';
@@ -96,7 +96,7 @@ describe('cabinet', () => {
   });
   test('a forged or expired cookie is not a session', async () => {
     const env = { DB: db(), PUBLIC_ORIGIN: ORIGIN, SESSION_SECRET: 's3cret' };
-    const forged = await handle(new Request(`${ORIGIN}/console`, { headers: { cookie: 'fleet_sess=octo.9999999999999.bad' }, redirect: 'manual' }), env, { providers });
+    const forged = await handle(new Request(`${ORIGIN}/console`, { headers: { cookie: '__Host-flisk_fleet=octo.9999999999999.bad' }, redirect: 'manual' }), env, { providers });
     expect(forged.status).toBe(303);
     const old = (await makeSession(env, 'octo', Date.now() - 8 * 86400_000)).split(';')[0];
     const expired = await handle(new Request(`${ORIGIN}/console`, { headers: { cookie: old }, redirect: 'manual' }), env, { providers });
@@ -634,7 +634,7 @@ describe('provider status', () => {
     // the example route only ever shows a working provider starting the pod
     const winner = home.match(/<li class="win"[^>]*><span>●<\/span><span[^>]*>[^]*?(?:alt|aria-label)="([^"]*) logo"/)[1];
     expect(Object.keys(WORKING).map((k) => PROVIDERS[k].label)).toContain(winner);
-    const cab = await (await handle(new Request(`${ORIGIN}/console?section=providers`, { headers: { cookie: (await makeSession({ SESSION_SECRET: 's3cret' }, 'octo')).split(';')[0] } }), { DB: db(), PUBLIC_ORIGIN: ORIGIN, SESSION_SECRET: 's3cret', PROVIDER_KEYS_SECRET: 'x'.repeat(40) }, { providers: PROVIDERS })).text();
+    const cab = await (await handle(new Request(`${ORIGIN}/console?section=providers`, { headers: { cookie: (await makeSession({ SESSION_SECRET: 's3cret', PUBLIC_ORIGIN: ORIGIN }, 'octo')).split(';')[0] } }), { DB: db(), PUBLIC_ORIGIN: ORIGIN, SESSION_SECRET: 's3cret', PROVIDER_KEYS_SECRET: 'x'.repeat(40) }, { providers: PROVIDERS })).text();
     expect(cab).not.toMatch(/coming soon/i);
     expect(cab).toContain('Working now');
     const card = (label) => cab.slice(cab.indexOf(`<b>${label}</b>`), cab.indexOf('</article>', cab.indexOf(`<b>${label}</b>`)));

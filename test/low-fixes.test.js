@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { handle } from '../src/index.js';
 import { PROVIDERS } from '../src/providers/index.js';
-import { makeSession } from '../src/session.js';
+import { makeSession } from './session.js';
 import { fakeD1 } from './d1.js';
 
 const ORIGIN = 'https://fleet.test';

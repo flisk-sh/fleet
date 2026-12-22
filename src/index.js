@@ -6,7 +6,7 @@ import { addCall, CallCounter, totalCalls } from './counter.js';
 import { isProbeKey } from './probe-key.js';
 import { callersOf, CHECK_PATH, checkJwt, tokenAccess } from './service-callers.js';
 import { SERVER_CARD_PATHS, serverCardJson } from './server-card.js';
-import { bearer, githubAuthorizeUrl, githubLogin } from './auth.js';
+import { bearer } from './auth.js';
 import { esc, homePage, messagePage, notFoundPage, shell } from './page.js';
 import { LANGS, langCookie, pickLang } from './i18n.js';
 import { docsPage, skillMd, DOCS_CSS } from './docs.js';
@@ -23,7 +23,7 @@ import { openapiJson } from './openapi.js';
 import { aboutPage, contactPage, developersPage, privacyPage } from './trust.js';
 import { DEMO_PROVIDERS, demoPage, demoRun } from './demo.js';
 import { fieldsOf, joinFields } from './providers/fields.js';
-import { clearSession, makeSession, readSession, sameOrigin } from './session.js';
+import { fliskSession } from './flisk-session.js';
 import { fillLater, noteLogin, ownsName, recordSignIn } from './people.js';
 import { withSecurityHeaders } from './security-headers.js';
 
@@ -34,7 +34,7 @@ const SECURITY = {
   'x-frame-options': 'DENY',
   'referrer-policy': 'same-origin',
   'strict-transport-security': 'max-age=31536000',
-  'content-security-policy': "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src 'self'; script-src 'unsafe-inline' https://flisk.si https://flisk.sh; img-src 'self' data: https://flisk.si; form-action 'self' https://github.com; connect-src 'self' https://analytics.flisk.si https://flisk.sh; frame-ancestors https://analytics.flisk.si; base-uri 'none'",
+  'content-security-policy': "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com 'self'; script-src 'unsafe-inline' https://flisk.si https://flisk.sh; img-src 'self' data: https://flisk.si; form-action 'self' https://login.flisk.si https://github.com; connect-src 'self' https://analytics.flisk.si https://flisk.sh; frame-ancestors https://analytics.flisk.si; base-uri 'none'",
 };
 const json = (status, body) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
@@ -47,6 +47,8 @@ const redirect = (location, extra = {}) => new Response(null, { status: 303, hea
 // Header keys are never written anywhere.
 // Sign-in by someone whose GitHub name another account had when fleet's rows were made (src/people.js).
 const OTHER_ACCOUNT = ['This name has data from another account', 'Fleet already holds data under your GitHub name for a different GitHub account, so it cannot sign you in. Write to us privately: github.com/flisk-sh/fleet/security/advisories/new'];
+
+const auth = fliskSession({ slug: 'fleet', days: 7 });
 
 async function keysFor(request, env, login, providers) {
   const stored = vaultReady(env) ? await connectedKeys(env, login).catch(() => ({})) : {};
@@ -186,6 +188,7 @@ async function handleCore(request, env = {}, opts = {}) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, '') || '/';
   const origin = env.PUBLIC_ORIGIN || url.origin;
+  const site = { ...env, PUBLIC_ORIGIN: origin };
 
   // The home page speaks the visitor's language: ?lang= (the switcher, which also remembers it in a cookie), then that
   // cookie, then Accept-Language. /nl is always Dutch so it can be linked and indexed. Responses vary on both headers.
@@ -272,46 +275,34 @@ async function handleCore(request, env = {}, opts = {}) {
   if (request.method === 'GET' && path === '/auth/start') {
     if (!env.DB || !env.SESSION_SECRET) return html(messagePage('Sign-in is not set up', 'This copy of fleet has no key store or session secret yet.'), 503);
     const next = safeNext(url.searchParams.get('next'));
-    if (await readSession(env, request)) return redirect(next);
-    if (env.DEV_LOGIN && isLocalHost(url.hostname)) return redirect(next, { 'set-cookie': await makeSession(env, env.DEV_LOGIN) });
-    if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET) return html(messagePage('Sign-in is not set up', 'GitHub sign-in has not been connected yet.'), 503);
-    const state = crypto.randomUUID();
-    const headers = new Headers({ location: githubAuthorizeUrl({ ...env, PUBLIC_ORIGIN: origin }, state) });
-    headers.append('set-cookie', `fleet_state=${state}; Path=/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
-    headers.append('set-cookie', `fleet_next=${encodeURIComponent(next)}; Path=/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
-    return new Response(null, { status: 302, headers });
+    const switching = url.searchParams.get('switch') === '1';
+    if (!switching && (await auth.read(request, site))) return redirect(next);
+    if (env.DEV_LOGIN && isLocalHost(url.hostname)) return redirect(next, { 'set-cookie': await auth.cookie(site, { login: env.DEV_LOGIN, id: 1 }) });
+    if (!auth.ready(env)) return html(messagePage('Sign-in is not set up', 'This copy of fleet does not know the key of login.flisk.si yet.'), 503);
+    return auth.start(request, site, { next });
   }
-  if (request.method === 'GET' && path === '/auth/callback') {
-    const state = url.searchParams.get('state') || '';
-    const cookie = /(?:^|;\s*)fleet_state=([^;]+)/.exec(request.headers.get('cookie') || '')?.[1] || '';
-    const code = url.searchParams.get('code') || '';
-    if (!env.DB || !env.SESSION_SECRET || !code || !state || state !== cookie) return html(messagePage('Sign-in failed', 'The sign-in link expired. Start again.'), 400);
-    const who = await githubLogin(env, code, fetchImpl);
-    if (!who) return html(messagePage('Sign-in failed', "GitHub didn't confirm the sign-in. Start again."), 400);
-    const nextCookie = /(?:^|;\s*)fleet_next=([^;]+)/.exec(request.headers.get('cookie') || '')?.[1];
-    const headers = new Headers({ location: safeNext(nextCookie ? decodeURIComponent(nextCookie) : '') });
-    if (!(await recordSignIn(env, who))) return html(messagePage(...OTHER_ACCOUNT), 403);
-    headers.append('set-cookie', await makeSession(env, who.login, Date.now(), who.id));
-    headers.append('set-cookie', 'fleet_state=; Path=/auth; Max-Age=0');
-    headers.append('set-cookie', 'fleet_next=; Path=/auth; Max-Age=0');
-    return new Response(null, { status: 303, headers });
+  if (request.method === 'GET' && path === '/auth/done') {
+    const { user, next } = await auth.done(request, site);
+    if (!env.DB || !user) return html(messagePage('Sign-in failed', 'The sign-in link expired. Start again.'), 400, { 'set-cookie': auth.clearState(site) });
+    if (!(await recordSignIn(env, user))) return html(messagePage(...OTHER_ACCOUNT), 403, { 'set-cookie': auth.clearState(site) });
+    return auth.finish(site, user, safeNext(next));
   }
   if (request.method === 'POST' && path === '/auth/signout') {
-    if (!sameOrigin(request, origin)) return html(messagePage('Not allowed', 'This form only works from fleet itself.'), 403);
-    return redirect('/', { 'set-cookie': clearSession() });
+    if (!auth.fromOurPages(request, site)) return html(messagePage('Not allowed', 'This form only works from fleet itself.'), 403);
+    return redirect('/', { 'set-cookie': auth.signOut(site) });
   }
 
   // ---- cabinet
   if (path === '/console' || path.startsWith('/console/')) {
     if (!env.DB) return html(messagePage('Sign-in is not set up', 'This copy of fleet has no key store yet.'), 503);
-    const session = await readSession(env, request);
+    const session = await auth.read(request, site);
     if (!session) return request.method === 'GET' ? redirect(`/auth/start?next=${encodeURIComponent(path + url.search)}`) : html(messagePage('Signed out', 'Sign in again.'), 401);
     const { login } = session;
-    if (!(await ownsName(env, login, session.id))) return html(messagePage(...OTHER_ACCOUNT), 403, { 'set-cookie': clearSession() });
+    if (!(await ownsName(env, login, session.id))) return html(messagePage(...OTHER_ACCOUNT), 403, { 'set-cookie': auth.signOut(site) });
     await noteLogin(env, login);
     if (request.method === 'GET' && path === '/console/demo') return html(demoPage(), 200, { 'cache-control': 'no-store' });
     if (request.method === 'POST' && path === '/console/demo') {
-      if (!sameOrigin(request, origin)) return json(403, { error: 'this only works from fleet itself' });
+      if (!auth.fromOurPages(request, site)) return json(403, { error: 'this only works from fleet itself' });
       const connected = vaultReady(env) ? await connectedKeys(env, login).catch(() => ({})) : {};
       const keys = Object.fromEntries(DEMO_PROVIDERS.filter((p) => connected[p] && providers[p]).map((p) => [p, connected[p]]));
       if (!Object.keys(keys).length) return json(400, { error: `connect ${DEMO_PROVIDERS.map((p) => providers[p]?.label || p).join(', ')} on the Providers page first` });
@@ -333,7 +324,7 @@ async function handleCore(request, env = {}, opts = {}) {
       return cabinet(env, origin, login, url.searchParams.get('section') || 'auto', providers, { errorsOnly: url.searchParams.get('only') === 'errors', pod: (url.searchParams.get('pod') || '').length <= 200 ? url.searchParams.get('pod') : null });
     }
     if (request.method === 'POST') {
-      if (!sameOrigin(request, origin)) return html(messagePage('Not allowed', 'This form only works from fleet itself.'), 403);
+      if (!auth.fromOurPages(request, site)) return html(messagePage('Not allowed', 'This form only works from fleet itself.'), 403);
       if (path === '/console/keys') {
         const form = await request.formData().catch(() => null);
         const made = await createKey(env, login, form?.get('name'), form?.get('scope') === 'read' ? 'read' : 'full');
@@ -516,8 +507,8 @@ async function handleCore(request, env = {}, opts = {}) {
 const LOGIN_HOOK = '<span data-flisk-login hidden></span>';
 export async function handle(request, env = {}, opts = {}) {
   const res = await route(request, env, opts);
-  if (request.method !== 'GET' || !/_sess=/.test(request.headers.get('cookie') || '') || !(res.headers.get('content-type') || '').startsWith('text/html')) return res;
-  const login = (await readSession(env, request))?.login;
+  if (request.method !== 'GET' || !/flisk_fleet=/.test(request.headers.get('cookie') || '') || !(res.headers.get('content-type') || '').startsWith('text/html')) return res;
+  const login = (await auth.read(request, { ...env, PUBLIC_ORIGIN: env.PUBLIC_ORIGIN || new URL(request.url).origin }))?.login;
   if (!login) return res;
   const body = await res.text();
   if (!body.includes(LOGIN_HOOK)) return new Response(body, res);
