@@ -80,7 +80,7 @@ export function endpoints(origin) {
       title: 'List pods',
       text: 'Your pods, newest first, with provider, size, price and status: running, stopped, gone or likely-stopped. Add ?status=running to see only running ones. Needs only your fleet key.',
       body: [],
-      answer: '200 {"pods":[{"id":"pod_daytona_…","provider":"daytona","cpu":2,"ram":4,"pricePerHour":0.166,"started":"2026-11-12T18:00:00Z","stopped":null,"status":"running"}]}',
+      answer: '200 {"pods":[{"id":"pod_daytona_…","provider":"daytona","cpu":2,"ram":4,"pricePerHour":0.166,"started":"2026-11-12T18:00:00Z","stopped":null,"gone":null,"status":"running"}]}',
       curl: `curl "${origin}/v1/pods?status=running" \\\n  ${auth}`,
       ts: `const { pods } = await fetch("${origin}/v1/pods?status=running", {\n  headers: { Authorization: \`Bearer \${process.env.FLEET_KEY}\` },\n}).then((r) => r.json());`,
       py: `pods = requests.get(\n    "${origin}/v1/pods",\n    params={"status": "running"},\n    headers={"Authorization": f"Bearer {os.environ['FLEET_KEY']}"},\n).json()["pods"]`,

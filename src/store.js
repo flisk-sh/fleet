@@ -143,6 +143,8 @@ export const podListItem = (p) => ({
   pricePerHour: p.price,
   started: p.started,
   stopped: p.stopped || null,
+  // When fleet noticed the provider had ended the pod by itself.
+  gone: p.gone || null,
   ...(p.provider === 'e2b' ? { note: 'E2B ids hold an access token fleet does not store: run commands with the id pod_create returned' } : {}),
 });
 

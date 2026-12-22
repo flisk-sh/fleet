@@ -349,6 +349,7 @@ export const openapiDocument = {
           pricePerHour: { type: ['number', 'null'] },
           started: { type: 'string', format: 'date-time' },
           stopped: { type: ['string', 'null'], format: 'date-time' },
+          gone: { type: ['string', 'null'], format: 'date-time', description: 'When fleet noticed that the provider had ended the pod by itself.' },
           note: { type: 'string' },
         },
       },
