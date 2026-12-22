@@ -43,10 +43,14 @@ export async function ownsName(env, login, id) {
   return stored === null || stored === id;
 }
 
+async function oldestRow(env, login) {
+  const firsts = await Promise.all(OLDEST.map((sql) => env.DB.prepare(sql).bind(login).first()));
+  return firsts.map((r) => r?.t).filter(Boolean).sort((x, y) => x.localeCompare(y))[0]; // ISO times sort as text
+}
+
 // Saves the id where none is stored, unless the account is younger than the oldest row: then somebody else had the name.
 async function settle(env, login, id, createdAt) {
-  const firsts = await Promise.all(OLDEST.map((sql) => env.DB.prepare(sql).bind(login).first()));
-  const oldest = firsts.map((r) => r?.t).filter(Boolean).sort((x, y) => x.localeCompare(y))[0]; // ISO times sort as text
+  const oldest = await oldestRow(env, login);
   const reused = Boolean(oldest) && !(Date.parse(createdAt) <= Date.parse(oldest));
   if (reused) console.log(JSON.stringify({ event: 'people', result: 'name_reused' })); // no login and no id, on purpose
   await env.DB.prepare('UPDATE fleet_people SET github_id = ?, checked = ? WHERE login = ? AND github_id IS NULL')
@@ -61,14 +65,31 @@ export async function recordSignIn(env, { login, id, createdAt }) {
   return ownsName(env, login, id);
 }
 
-// One small batch of logins still without an id. Safe to run again and again.
-export async function fillPeople(env, fetchImpl = fetch) {
-  const { results } = await env.DB.prepare('SELECT login FROM fleet_people WHERE github_id IS NULL AND checked IS NULL LIMIT ?').bind(BATCH).all();
+// Before a person downloads or deletes their data (person.js): their login gets its id when it has rows and no id yet. When GitHub
+// does not say the rows are theirs, it throws: "that is all" would not be true.
+export async function claimLogin(env, { login, githubId }, fetchImpl) {
+  if ((await storedId(env, login)) !== null || !(await oldestRow(env, login))) return;
+  const res = await askGithub(env, login, fetchImpl);
+  const user = res.ok ? await res.json().catch(() => null) : null;
+  if (user?.id === githubId) {
+    await env.DB.prepare('INSERT OR IGNORE INTO fleet_people (login) VALUES (?)').bind(login).run();
+    await settle(env, login, githubId, user.created_at);
+  }
+  if ((await storedId(env, login)) !== githubId) throw new Error('some rows have no GitHub id yet');
+}
+
+function askGithub(env, login, fetchImpl) {
   const headers = { 'user-agent': 'fleet', accept: 'application/vnd.github+json' };
   // The OAuth app's own id and secret raise GitHub's limit for public reads from 60 an hour a shared address to 5,000 an hour.
   if (env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET) headers.authorization = `Basic ${btoa(`${env.GITHUB_CLIENT_ID}:${env.GITHUB_CLIENT_SECRET}`)}`;
+  return fetchImpl(`https://api.github.com/users/${encodeURIComponent(login)}`, { headers });
+}
+
+// One small batch of logins still without an id. Safe to run again and again.
+export async function fillPeople(env, fetchImpl = fetch) {
+  const { results } = await env.DB.prepare('SELECT login FROM fleet_people WHERE github_id IS NULL AND checked IS NULL LIMIT ?').bind(BATCH).all();
   for (const { login } of results) {
-    const res = await fetchImpl(`https://api.github.com/users/${encodeURIComponent(login)}`, { headers });
+    const res = await askGithub(env, login, fetchImpl);
     if (res.status === 404) {
       await env.DB.prepare('UPDATE fleet_people SET checked = ? WHERE login = ?').bind(new Date().toISOString(), login).run();
       continue;

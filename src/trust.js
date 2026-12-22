@@ -93,6 +93,10 @@ export function privacyPage() {
 <p>Each time an MCP tool is called, fleet adds one to a total for that tool, kept in Cloudflare Durable Object storage. It stores the tool's name and the number, and nothing about the call: no login, key, IP address, arguments or result. The total is public at <a href="/api/count">/api/count</a>.</p>
 </section>
 <section class="sec">
+<h2>Download or delete it</h2>
+<p>On <a href="https://account.flisk.si/your-data">account.flisk.si</a> you can download what fleet keeps about you, or delete it. A deletion first stops the pods fleet has a key for. If one of them cannot be stopped, nothing is deleted and the page says so. The download never holds a key.</p>
+</section>
+<section class="sec">
 <h2>Analytics and sharing</h2>
 <p>The pages load Flisk Analytics from flisk.sh, which counts page views for the Flisk sites; it is not an ad network. Fleet does not sell data, does not show third-party ads, and does not share the data above except as needed to run the service on Cloudflare. The API and MCP traffic is served by Cloudflare like the rest of the site.</p>
 </section>

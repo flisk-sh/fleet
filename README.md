@@ -78,6 +78,15 @@ In Cloudflare D1 (`schema.sql`), sized for the free plan: every write is one row
 - One row a login with its GitHub id (`fleet_people`, `src/people.js`): a login name can pass to another person, the id cannot. Set at sign-in, and filled for older rows by the Worker from `api.github.com/users/<login>`. Empty where the account is newer than the rows. A service token that names another id (`sub_id`) is refused.
 - A count of MCP tool calls: a tool name and a total in a Durable Object (`src/counter.js`), nothing about the call or who made it. Calls with GEL's own user agent are not counted. The total is public: `GET /api/count` answers `{"made": N}`.
 
+## A person's own data
+
+`GET /person-data` gives account.flisk.si a copy of what fleet keeps about one person, and `DELETE /person-data` deletes it ([ADR 0136](https://github.com/flisk-sh/connectors/blob/main/docs/adr/0136-download-and-delete-my-data.md), `src/person.js`). Only account may ask, with a service token for one person and one use.
+
+- A deletion stops every open pod fleet has a key for, 30 a call. If one cannot be stopped, nothing is deleted.
+- A pod whose key was only sent in a header cannot be stopped by fleet. The answer names it, so the person can look at the provider.
+- Rows are found through the GitHub id in `fleet_people`. A login with rows and no id gets it first; if GitHub cannot say whose they are, the call fails.
+- `src/person-data.js` is a copy from flisk-sh/gel. Do not edit it here.
+
 ## Free-plan guards
 
 - At most 120 API calls a minute per account, counted in Cloudflare's Cache API, so the limit itself writes nothing.

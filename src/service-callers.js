@@ -3,6 +3,7 @@
 // A change here changes who can start computers and spend a person's money: keep each list to what the caller uses.
 // The public keys are Worker secrets that flisk-sh/secrets sets (FS1_PUB_<CALLER>_<time>). A caller without one is refused.
 import { ownsName } from './people.js';
+import { CALLERS as PERSON_CALLERS } from './person-data.js';
 import { callersWithKeys, ServiceJwtError, serviceJwtOf, verifyServiceJwt } from './service-jwt.js';
 
 const POD = ['pod_create', 'pod_run', 'pod_write_file', 'pod_read_file', 'pod_stop'];
@@ -37,6 +38,8 @@ export const actionOf = (method, path) => ROUTES.find(([m, re]) => m === method 
 export const CHECK_PATH = '/fs1/check';
 
 export const callersOf = (env) => callersWithKeys(CALLERS, env);
+// Everyone with a key here. account opens /person-data and nothing else (person.js).
+export const testersOf = (env) => callersWithKeys({ ...CALLERS, ...PERSON_CALLERS }, env);
 
 const refusal = (err) => {
   if (err instanceof ServiceJwtError) return { refused: err.reason };
@@ -55,7 +58,7 @@ export async function checkJwt(request, { callers, aud, now }) {
 }
 
 // Anything that is not a read runs once per token, so a copied token cannot start a second computer or run a second command.
-async function firstUse(env, { jti, exp }, now) {
+export async function firstUse(env, { jti, exp }, now) {
   await env.DB.prepare('DELETE FROM fleet_service_tokens WHERE exp <= ?').bind(now).run();
   const { meta } = await env.DB.prepare('INSERT OR IGNORE INTO fleet_service_tokens (jti, exp) VALUES (?, ?)').bind(jti, exp).run();
   return meta.changes === 1;
