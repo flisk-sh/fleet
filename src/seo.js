@@ -1,6 +1,8 @@
 // What search engines and link previews read: icons, canonical URL, Open Graph and Twitter tags, JSON-LD, sitemap,
 // robots.txt and llms.txt. One list of public pages (PAGES) feeds all of them, so a page is added in one place.
 import { ASSETS } from './assets.js';
+import { FAVICON_ICO_BASE64, ICON_SVG, TOUCH_PNG_BASE64 } from './icon.js';
+import { ICON_512_PNG_BASE64 } from './icon-512.js';
 import { STR } from './strings.js';
 
 export const SITE = 'https://fleet.flisk.si';
@@ -196,11 +198,13 @@ How an agent should call it:
 The live list, with each provider's state (working, untested or blocked), is at ${SITE}/v1/prices.
 `;
 
-// The embedded images, served by the Worker.
+// The embedded images, served by the Worker. The icons come from the delivered src/icon.js and src/icon-512.js.
 const TYPES = { 'icon.svg': 'image/svg+xml', 'favicon.ico': 'image/x-icon', 'apple-touch-icon.png': 'image/png', 'icon-512.png': 'image/png', 'og.png': 'image/png' };
+const BASE64 = { 'favicon.ico': FAVICON_ICO_BASE64, 'apple-touch-icon.png': TOUCH_PNG_BASE64, 'icon-512.png': ICON_512_PNG_BASE64, 'og.png': ASSETS['og.png'] };
 export function assetResponse(name) {
-  const b64 = ASSETS[name];
+  const headers = { 'content-type': TYPES[name], 'cache-control': 'public, max-age=86400' };
+  if (name === 'icon.svg') return new Response(ICON_SVG, { headers });
+  const b64 = BASE64[name];
   if (!b64) return null;
-  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-  return new Response(bytes, { headers: { 'content-type': TYPES[name], 'cache-control': 'public, max-age=86400' } });
+  return new Response(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), { headers });
 }

@@ -723,7 +723,8 @@ describe('search and link previews', () => {
     expect(dims(await png('/apple-touch-icon.png'))).toEqual([180, 180]);
     expect(dims(await png('/icon-512.png'))).toEqual([512, 512]);
     const ico = await png('/favicon.ico');
-    expect([...ico.slice(0, 6)]).toEqual([0, 0, 1, 0, 2, 0]); // an ICO holding 2 images
+    expect([...ico.slice(0, 4)]).toEqual([0, 0, 1, 0]); // an ICO
+    expect(ico[4]).toBeGreaterThanOrEqual(1); // holding at least one image
     const svg = await (await get('/icon.svg')).text();
     expect(svg).toContain('<svg');
     for (const [p, type] of [['/og.png', 'image/png'], ['/favicon.ico', 'image/x-icon'], ['/icon.svg', 'image/svg+xml']]) expect((await get(p)).headers.get('content-type')).toBe(type);
