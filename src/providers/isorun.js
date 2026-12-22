@@ -38,6 +38,7 @@ export default {
   note: 'Pay per second, no minimum.',
   price: (size) => Math.round((size.cpu * CPU_HOUR + size.ram * GIB_HOUR) * 1000) / 1000,
   facts: {
+    keyPage: 'https://app.isorun.ai',
     blurb: 'KVM microVMs from any Docker image, ready in milliseconds. Hibernate and fork.',
     regions: ['US'],
     billing: 'per second',

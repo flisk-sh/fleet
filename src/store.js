@@ -236,9 +236,15 @@ export async function setLimits(env, login, l) {
 
 // ---- provider keys connected once in the Console (encrypted; see vault.js)
 
+export function keyShapeError(key) {
+  const clean = String(key || '').trim();
+  return clean.length < 8 || clean.length > 400 || /\s/.test(clean) ? 'That does not look like an API key. Paste the whole key, with no spaces.' : null;
+}
+
 export async function connectProvider(env, login, provider, key) {
   const clean = String(key || '').trim();
-  if (clean.length < 8 || clean.length > 400 || /\s/.test(clean)) return { error: 'That does not look like an API key. Paste the whole key, with no spaces.' };
+  const bad = keyShapeError(clean);
+  if (bad) return { error: bad };
   const sealed = await seal(env.PROVIDER_KEYS_SECRET, clean);
   await env.DB.prepare(
     'INSERT INTO fleet_provider_keys (login, provider, sealed, hint, created) VALUES (?, ?, ?, ?, ?) ON CONFLICT(login, provider) DO UPDATE SET sealed = excluded.sealed, hint = excluded.hint, created = excluded.created',

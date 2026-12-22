@@ -28,14 +28,6 @@ const SIGNUP = {
   e2b: 'https://e2b.dev',
   daytona: 'https://app.daytona.io',
 };
-// Where to make an API key. Dashboard pages where the provider's docs name one, else the provider's own API-key docs.
-export const KEY_PAGE = {
-  boat: { url: 'https://docs.boat.dev/api-keys', kind: 'docs' },
-  isorun: { url: 'https://app.isorun.ai', kind: 'dashboard' },
-  e2b: { url: 'https://e2b.dev/docs/api-key', kind: 'docs' },
-  daytona: { url: 'https://app.daytona.io/dashboard/keys', kind: 'dashboard' },
-};
-
 const CABINET_CSS = `
 .cab{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:calc(100vh - 34px);max-width:1440px;margin:0 auto;border-left:1px solid var(--ink);border-right:1px solid var(--ink)}
 .side{border-right:1px solid var(--ink);padding:22px 18px;display:flex;flex-direction:column;gap:3px}
@@ -108,7 +100,13 @@ input:disabled{opacity:.55}
 .conn{display:flex;gap:8px;align-items:center;border-top:1px solid var(--ink);padding-top:10px}
 .conn input{flex:1;min-width:0;font-size:13px;padding:9px 10px}
 .conn{flex-wrap:wrap}.conn input{flex:1 1 100%}.conn button{margin-left:auto}
-.conn.on{justify-content:space-between;color:var(--green);font:13px var(--mono)}
+.conn.on{color:var(--green);font:13px var(--mono)}.conn.on>span{flex-basis:100%}.conn.on button{margin-left:0}
+.conn a.b{margin-right:auto}.conn.on>form{margin-left:auto}
+.rep summary{list-style:none;cursor:pointer}.rep summary::-webkit-details-marker{display:none}
+.rep[open]{order:1;flex-basis:100%}.rep[open] summary{display:inline-block;margin-bottom:10px}.rep .conn{border-top:0;padding-top:0;color:var(--ink)}.rep .conn button{margin-left:auto}
+.pcard .ans{margin:0;border:1px solid #b42318;color:#b42318;padding:9px 10px;font-size:13.5px}.pcard .ans.ok{border-color:var(--green);color:var(--green)}
+.pcard{scroll-margin-top:16px}
+@media (prefers-color-scheme:dark){.pcard .ans:not(.ok){border-color:#ff8a80;color:#ff8a80}}
 .conn.on i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:8px}
 td.nw{white-space:nowrap}
 .st{font:12px var(--mono);border:1px solid;padding:2px 6px}.st.ok{color:var(--green)}.st.bad{color:#b42318}
@@ -268,16 +266,18 @@ ${keys.length ? `<div class="scroll" style="margin-top:22px"><table><tr><th>Name
 <p class="note">"Last used" updates at most once a day.</p>`;
 }
 
-// Connect once: paste a provider key a single time; fleet stores it encrypted (vault.js) and uses it on every call.
+// Connect once: paste a provider key a single time; fleet tests it (key-check.js), stores it encrypted (vault.js) and uses it
+// on every call. The key is never sent back to the page. Each provider's key page is facts.keyPage in its own file.
 function connectBox(p, conn, canConnect) {
   if (!canConnect) return '';
-  if (conn) {
-    return `<form class="conn on" method="post" action="/console/providers/${esc(p.provider)}/disconnect" onsubmit="return confirm('Disconnect ${esc(p.label)}? Fleet deletes the saved key; your agent must send it again.')"><span><i></i>Connected · key ending ${esc(conn.hint)}</span><button class="b" type="submit">Disconnect</button></form>`;
-  }
   const inputs = fieldsOf(p.meta)
     .map((f) => `<input type="${f.secret ? 'password' : 'text'}" name="f_${esc(f.id)}" placeholder="${esc(f.placeholder || (f.label === 'API key' ? `Paste your ${p.label} API key` : f.label))}" aria-label="${esc(p.label)} ${esc(f.label)}"${f.optional ? '' : ' required'}>`)
     .join('');
-  return `<form class="conn" method="post" action="/console/providers/${esc(p.provider)}/connect" autocomplete="off">${inputs}<button class="b inv" type="submit">Connect</button><button class="b ext" type="button" data-ext="${esc(p.provider)}" hidden>Connect with extension</button></form>`;
+  const getKey = p.facts.keyPage ? `<a class="b" href="${esc(p.facts.keyPage)}" target="_blank" rel="noopener">Get a key ↗</a>` : '';
+  const at = `#p-${esc(p.provider)}`;
+  const form = `<form class="conn" method="post" action="/console/providers/${esc(p.provider)}/connect${at}" autocomplete="off">${inputs}${getKey}<button class="b inv" type="submit">${conn ? 'Save new key' : 'Connect'}</button><button class="b ext" type="button" data-ext="${esc(p.provider)}" hidden>Connect with extension</button></form>`;
+  if (!conn) return form;
+  return `<div class="conn on"><span><i></i>Connected · key ending ${esc(conn.hint)}</span><details class="rep"><summary class="b">Replace</summary>${form}</details><form method="post" action="/console/providers/${esc(p.provider)}/disconnect" onsubmit="return confirm('Disconnect ${esc(p.label)}? Fleet deletes the saved key; your agent must send it again.')"><button class="b" type="submit">Disconnect</button></form></div>`;
 }
 
 // Provider catalog, after Monid's tools page: search, filters with counts, one card per provider with badges.
@@ -288,7 +288,7 @@ function defaultPicker(prices, providers, connections, defaultProvider) {
   return `<form class="box" method="post" action="/console/default" id="picker"><div class="row" style="margin-top:0"><span>Your pods start on: <b id="prov-now">${now ? esc(now.label) : 'the cheapest provider you have connected'}</b></span>${choices.length ? `<label>Change <select name="provider" aria-label="Default provider">${opts}</select></label><button class="b inv" type="submit">Save</button>` : ''}</div>${choices.length ? '' : '<p class="note">Connect a provider below to choose where your pods start.</p>'}${now && now.status !== 'working' ? `<p class="note">${esc(now.untestedNote || `${now.label} has not been run live by fleet yet.`)}</p>` : ''}</form>`;
 }
 
-function providersSection(prices, providers, { connections = {}, canConnect = false, notice, error, defaultProvider = null } = {}) {
+function providersSection(prices, providers, { connections = {}, canConnect = false, notice, error, answer, defaultProvider = null } = {}) {
   const list = prices
     .map((p) => ({ ...p, meta: providers[p.provider], facts: providers[p.provider].facts || {} }))
     .sort((a, b) => (a.status === 'working' ? 0 : 1) - (b.status === 'working' ? 0 : 1));
@@ -306,16 +306,16 @@ function providersSection(prices, providers, { connections = {}, canConnect = fa
   const tags = (p) => FILTERS.filter(([id, , f]) => id !== 'all' && f(p)).map(([id]) => id).join(' ');
   const cards = list
     .map((p) => {
-      const kp = KEY_PAGE[p.provider] || (p.facts.keyPage ? { url: p.facts.keyPage, kind: 'dashboard' } : null);
+      const said = answer?.provider === p.provider ? `<p class="ans${answer.ok ? ' ok' : ''}" role="status">${esc(answer.text)}</p>` : '';
       const biggest = [p.facts.maxCpu ? `${p.facts.maxCpu} vCPU` : '', p.facts.maxRam ? `${p.facts.maxRam} GB` : ''].filter(Boolean).join(' · ') || '—';
-      return `<article class="pcard" data-tags="all ${tags(p)}" data-text="${esc(`${p.label} ${p.facts.blurb || ''} ${(p.facts.badges || []).join(' ')}`.toLowerCase())}">
+      return `<article class="pcard" id="p-${esc(p.provider)}" data-tags="all ${tags(p)}" data-text="${esc(`${p.label} ${p.facts.blurb || ''} ${(p.facts.badges || []).join(' ')}`.toLowerCase())}">
 <div class="ph">${logoSvg(p.provider, p.label, 34)}<b>${esc(p.label)}</b><span class="pp">${p.pricePerHour === 0 ? 'Free' : `${money(p.pricePerHour)}<small>/h</small>`}</span></div>
 <div>${statusTag(p)}</div>
 <p>${esc(p.facts.blurb || p.note)}</p>
 ${p.status === 'working' ? '' : `<p class="soon">${p.status === 'blocked' ? `${esc(p.blocker)} It is built from ${esc(p.label)}'s docs and passes tests against fake replies.` : (p.untestedNote ? esc(p.untestedNote) : `Built from ${esc(p.label)}'s public docs and passes tests against fake replies, so it should work. It waits for a test on a real account.`)} Fleet still routes to it if you connect a key. <a href="${esc(p.help)}" target="_blank" rel="noopener">${p.status === 'blocked' ? 'Follow it' : 'Help test it'}</a>.</p>`}
 <dl><div><dt>Credit</dt><dd>${esc(p.facts.credit || '—')}</dd></div><div><dt>Biggest pod</dt><dd>${biggest}</dd></div><div><dt>Regions</dt><dd>${esc((p.facts.regions || []).join(', ') || '—')}</dd></div><div><dt>Header</dt><dd class="n">${esc(p.meta.keyHeader)}</dd></div></dl>
-<div class="pf"><span class="badges">${(p.facts.badges || []).map((b) => `<span class="badge">${esc(b)}</span>`).join('')}</span><span class="links"><a href="${SIGNUP[p.provider] || p.facts.signup || p.source}" target="_blank" rel="noopener">Sign up</a>${kp ? `<a href="${kp.url}" target="_blank" rel="noopener">Get a key</a>` : ''}</span></div>
-${connectBox(p, connections[p.provider], canConnect)}
+<div class="pf"><span class="badges">${(p.facts.badges || []).map((b) => `<span class="badge">${esc(b)}</span>`).join('')}</span><span class="links"><a href="${SIGNUP[p.provider] || p.facts.signup || p.source}" target="_blank" rel="noopener">Sign up</a>${!canConnect && p.facts.keyPage ? `<a href="${esc(p.facts.keyPage)}" target="_blank" rel="noopener">Get a key</a>` : ''}</span></div>
+${said}${connectBox(p, connections[p.provider], canConnect)}
 </article>`;
     })
     .join('');
@@ -346,7 +346,7 @@ function trySection(prices, providers, connections = {}, defaultProvider = null)
       .filter((p) => p.pricePerHour !== null)
       .map((p) => `<option value="${esc(p.provider)}"${p.provider === defaultProvider ? ' selected' : ''}>${esc(p.label)} · ${p.pricePerHour === 0 ? 'free' : `${money(p.pricePerHour)} an hour`}${p.status === 'working' ? '' : ` · ${esc(String(p.stateLabel || 'untested').toLowerCase())}`}</option>`)
       .join('');
-  const pages = JSON.stringify(Object.fromEntries(Object.entries(KEY_PAGE).map(([k, v]) => [k, v.url])));
+  const pages = JSON.stringify(Object.fromEntries(Object.entries(providers).map(([k, v]) => [k, v.facts?.keyPage]).filter(([, url]) => url)));
   const conn = JSON.stringify(Object.keys(connections));
   // The picked provider's logo next to the list (an option cannot hold an image).
   const logos = JSON.stringify(Object.fromEntries(prices.map((p) => [p.provider, logoSvg(p.provider, p.label, 26)]))).replace(/</g, '\\u003c');
@@ -430,7 +430,7 @@ ${field('maxRam', 'Biggest pod: memory', 'GB', 'Bigger requests answer 400.')}
 <p class="note">Fleet doesn't bill you, so there is no money budget here: these caps keep your provider bills small. Fleet's own caps stay on top: 120 calls a minute and 300 pods a day per account.</p>`;
 }
 
-export function cabinetPage({ origin, login, section, keys, pods, calls = [], history = null, limits, connections = {}, canConnect = false, defaultProvider = null, prices, providers, newKey, error, saved, errorsOnly, notice }) {
+export function cabinetPage({ origin, login, section, keys, pods, calls = [], history = null, limits, connections = {}, canConnect = false, defaultProvider = null, prices, providers, newKey, error, saved, errorsOnly, notice, answer }) {
   const auto = !keys.length && !pods.length ? 'start' : 'overview';
   const id = SECTIONS.some(([s]) => s === section) ? section : auto;
   const title = SECTIONS.find(([s]) => s === id)[1];
@@ -444,7 +444,7 @@ export function cabinetPage({ origin, login, section, keys, pods, calls = [], hi
           : id === 'try'
             ? trySection(prices, providers, connections, defaultProvider)
             : id === 'providers'
-              ? providersSection(prices, providers, { connections, canConnect, notice, error, defaultProvider })
+              ? providersSection(prices, providers, { connections, canConnect, notice, error, answer, defaultProvider })
               : id === 'start'
                 ? startSection(origin, keys, pods, connections)
                 : id === 'usage'

@@ -144,6 +144,13 @@ export function e2bLike(domainName, meta) {
   };
 }
 
-export default e2bLike('e2b.app', {
+const e2b = e2bLike('e2b.app', {
   working: '2026-11-13', // real account run: start, run with env/cwd/timeout, files, timeout (exit 124), stop, stop again
+  // The key test when someone connects: list one sandbox, which starts nothing and costs nothing.
+  async checkKey(key, { fetchImpl = fetch } = {}) {
+    await call(fetchImpl, 'https://api.e2b.app/v2/sandboxes?limit=1', { headers: { 'x-api-key': key } });
+  },
 });
+// E2B's own pages, set here so the providers that reuse e2bLike do not get them.
+e2b.facts = { ...e2b.facts, keyPage: 'https://console.e2b.dev/?tab=keys' };
+export default e2b;

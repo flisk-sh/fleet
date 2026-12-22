@@ -26,6 +26,7 @@ export default {
   note: 'Needs a boat plan ($20 a month after a 7-day trial). Machines in Europe only.',
   price: (size) => fit(size)?.price ?? null,
   facts: {
+    keyPage: 'https://docs.boat.dev/api-keys',
     blurb: 'Full Linux VMs with Docker inside, SSH and a desktop. Disk kept between stops.',
     regions: ['EU'],
     billing: 'per second',
