@@ -16,6 +16,9 @@ const OLDEST = [
   'SELECT MIN(updated) AS t FROM fleet_prefs WHERE login = ?',
 ];
 
+// An error's text on one line, so nothing in it can forge a second log line.
+const sanitize = (e) => String(e?.message).replace(/[\r\n]+/g, ' ');
+
 const noted = new WeakMap(); // database -> logins this isolate already has a row for
 
 // A login a service call or an older session brought in, so the fill asks about it too. At most one statement a login an isolate.
@@ -27,7 +30,7 @@ export async function noteLogin(env, login) {
     await env.DB.prepare('INSERT OR IGNORE INTO fleet_people (login) VALUES (?)').bind(login).run();
     seen.add(login);
   } catch (e) {
-    console.warn(`people: ${e.message}`); // never stops the call it came with
+    console.warn(`people: ${sanitize(e)}`); // never stops the call it came with
   }
 }
 
@@ -43,7 +46,7 @@ export async function ownsName(env, login, id) {
 // Saves the id where none is stored, unless the account is younger than the oldest row: then somebody else had the name.
 async function settle(env, login, id, createdAt) {
   const firsts = await Promise.all(OLDEST.map((sql) => env.DB.prepare(sql).bind(login).first()));
-  const oldest = firsts.map((r) => r?.t).filter(Boolean).sort()[0]; // ISO times sort as text
+  const oldest = firsts.map((r) => r?.t).filter(Boolean).sort((x, y) => x.localeCompare(y))[0]; // ISO times sort as text
   const reused = Boolean(oldest) && !(Date.parse(createdAt) <= Date.parse(oldest));
   if (reused) console.log(JSON.stringify({ event: 'people', result: 'name_reused' })); // no login and no id, on purpose
   await env.DB.prepare('UPDATE fleet_people SET github_id = ?, checked = ? WHERE login = ? AND github_id IS NULL')
@@ -83,8 +86,8 @@ export function fillLater(env, waitUntil, fetchImpl = fetch, now = Date.now()) {
   try {
     if (!waitUntil || !env.DB || now - (lastRun.get(env.DB) ?? 0) < EVERY) return;
     lastRun.set(env.DB, now);
-    waitUntil(fillPeople(env, fetchImpl).catch((e) => console.warn(`people: ${e.message}`)));
+    waitUntil(fillPeople(env, fetchImpl).catch((e) => console.warn(`people: ${sanitize(e)}`)));
   } catch (e) {
-    console.warn(`people: ${e.message}`); // the request it runs behind answers either way
+    console.warn(`people: ${sanitize(e)}`); // the request it runs behind answers either way
   }
 }
