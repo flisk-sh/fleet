@@ -31,6 +31,7 @@ export default {
     return s ? Math.round((s.cpu * CPU_HOUR + s.ram * GIB_HOUR) * 1000) / 1000 : null;
   },
   facts: {
+    keyPage: 'https://app.daytona.io/dashboard/keys',
     blurb: 'Sandboxes that start in milliseconds, with GPUs and Windows on request.',
     regions: ['EU', 'US'],
     billing: 'per second',

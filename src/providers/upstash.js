@@ -36,7 +36,12 @@ export default {
     badges: ['Free monthly hours', 'Pay for active CPU'],
     source: 'https://upstash.com/docs/box/overall/pricing',
     signup: 'https://console.upstash.com',
-    keyPage: 'https://console.upstash.com',
+    keyPage: 'https://console.upstash.com/box?tab=settings&section=api-keys',
+  },
+
+  // The key test when someone connects: list boxes, which starts nothing and costs nothing.
+  async checkKey(key, { fetchImpl = fetch } = {}) {
+    await call(fetchImpl, `${API}/v2/box`, { headers: auth(key) });
   },
 
   async create(key, size, { fetchImpl = fetch, wait = sleep } = {}) {

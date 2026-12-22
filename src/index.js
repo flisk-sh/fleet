@@ -13,7 +13,8 @@ import { docsPage, skillMd, DOCS_CSS } from './docs.js';
 import { pricingPage, PRICING_CSS } from './pricing.js';
 import { measured, podlyticsData, podlyticsPage } from './podlytics.js';
 import { cabinetPage } from './console.js';
-import { getDefaultProvider, setDefaultProvider, connectedKeys, connectProvider, disconnectProvider, listConnections, checkLimits, createKey, getLimits, LIMIT_DEFAULTS, callItem, listCalls, listKeys, listPodCalls, listPods, logCall, accessForKey, podListItem, podOwnedBy, podRef, podStatus, podsStartedToday, recordPod, revokeKey, setLimits } from './store.js';
+import { getDefaultProvider, setDefaultProvider, connectedKeys, connectProvider, keyShapeError, disconnectProvider, listConnections, checkLimits, createKey, getLimits, LIMIT_DEFAULTS, callItem, listCalls, listKeys, listPodCalls, listPods, logCall, accessForKey, podListItem, podOwnedBy, podRef, podStatus, podsStartedToday, recordPod, revokeKey, setLimits } from './store.js';
+import { checkKey, keyAnswer } from './key-check.js';
 import { minuteLimitState, rateHeaders, PODS_PER_DAY } from './limit.js';
 import { vaultReady } from './vault.js';
 import { assetResponse, llmsTxt, robotsTxt, securityTxt, sitemapXml } from './seo.js';
@@ -351,8 +352,14 @@ async function handleCore(request, env = {}, opts = {}) {
         const form = await request.formData().catch(() => null);
         const parts = Object.fromEntries(fieldsOf(providers[provider]).map((f) => [f.id, form?.get(`f_${f.id}`) ?? (f.id === 'key' ? form?.get('key') : '')]));
         const joined = joinFields(providers[provider], parts);
-        const done = joined.error ? joined : await connectProvider(env, login, provider, joined.value);
-        return cabinet(env, origin, login, 'providers', providers, done.error ? { error: done.error } : { notice: `${providers[provider].label} connected. Your agent no longer needs to send ${providers[provider].keyHeader}.` });
+        // The answer is shown on the provider's own card, where the form's #p-<id> scrolls to.
+        const bad = joined.error || keyShapeError(joined.value);
+        if (bad) return cabinet(env, origin, login, 'providers', providers, { answer: { provider, text: bad } });
+        const tested = await checkKey(providers[provider], joined.value.trim(), { fetchImpl });
+        const replacing = Boolean((await listConnections(env, login))[provider]);
+        const { saved, ...answer } = keyAnswer(tested, providers[provider], replacing);
+        if (saved) await connectProvider(env, login, provider, joined.value);
+        return cabinet(env, origin, login, 'providers', providers, { answer: { provider, ...answer } });
       }
       if (path === '/console/limits') {
         const form = await request.formData().catch(() => null);
