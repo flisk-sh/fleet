@@ -285,6 +285,22 @@ describe('screens from the owner: get started, catalog, usage, limits, pricing, 
     expect(errors).toContain('502');
     expect(errors).not.toContain('>201<');
   });
+  test('the pod list says when fleet noticed that a pod was gone', async () => {
+    const { req } = await setup();
+    const pod = await (await req('POST', '/v1/pods', {})).json();
+    const first = async () => (await (await req('GET', '/v1/pods')).json()).pods[0];
+    expect(await first()).toMatchObject({ status: 'running', stopped: null, gone: null });
+    const original = providers.mid.run;
+    providers.mid.run = async () => { throw Object.assign(new Error('HTTP 404: not found'), { status: 404 }); };
+    try {
+      expect((await req('POST', `/v1/pods/${pod.id}/run`, { command: 'ls' })).status).toBe(410);
+    } finally {
+      providers.mid.run = original;
+    }
+    const seen = await first();
+    expect(seen).toMatchObject({ status: 'gone', stopped: null });
+    expect(Date.parse(seen.gone)).toBeGreaterThanOrEqual(Date.parse(seen.started));
+  });
   test('own limits: saved, checked, and enforced on new pods', async () => {
     const { env, req, page } = await setup();
     const bad = await (await page('POST', '/console/limits', { podsPerDay: '0', maxCpu: '2', maxRam: '4', lifetimeMin: '30' })).text();
