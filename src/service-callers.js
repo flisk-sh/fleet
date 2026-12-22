@@ -1,9 +1,8 @@
 // Which Flisk services may call fleet with a signed token, and for what (flisk-sh/connectors ADR 0126, 0127 and 0129).
-// The token is a standard JWT (service-jwt.js). The older fs1 format (service-token.js) works until every caller has switched.
+// The token is a standard JWT (service-jwt.js), sent as Authorization: Bearer <jwt>. It is the only way a service calls fleet.
 // A change here changes who can start computers and spend a person's money: keep each list to what the caller uses.
 // The public keys are Worker secrets that flisk-sh/secrets sets (FS1_PUB_<CALLER>_<time>). A caller without one is refused.
 import { callersWithKeys, ServiceJwtError, serviceJwtOf, verifyServiceJwt } from './service-jwt.js';
-import { ServiceTokenError, serviceTokenOf, verifyServiceToken } from './service-token.js';
 
 const POD = ['pod_create', 'pod_run', 'pod_write_file', 'pod_read_file', 'pod_stop'];
 export const CALLERS = {
@@ -31,10 +30,13 @@ const ROUTES = [
 // The action a route runs, or null: /mcp and the call history have none, so no service token opens them.
 export const actionOf = (method, path) => ROUTES.find(([m, re]) => m === method && re.test(path))?.[2] ?? null;
 
+// flisk-sh/secrets tests a new service key at this path (its ADR 0033).
+export const CHECK_PATH = '/fs1/check';
+
 export const callersOf = (env) => callersWithKeys(CALLERS, env);
 
 const refusal = (err) => {
-  if (err instanceof ServiceJwtError || err instanceof ServiceTokenError) return { refused: err.reason };
+  if (err instanceof ServiceJwtError) return { refused: err.reason };
   throw err;
 };
 
@@ -56,16 +58,16 @@ async function firstUse(env, { jti, exp }, now) {
   return meta.changes === 1;
 }
 
-// null when the request carries no service token. Else {access} like serviceAccess() in index.js, or {refused: reason}.
+// null when the request carries no service token. Else {access: {login, scope, service}} or {refused: reason}.
 export async function tokenAccess(env, request, { path, origin, now = Math.floor(Date.now() / 1000) }) {
   try {
     const jwt = serviceJwtOf(request);
-    if (!jwt && !/^Service(\s|$)/i.test(request.headers.get('authorization') || '')) return null;
+    if (!jwt) return null;
     const rules = { callers: callersOf(env), aud: origin, action: actionOf(request.method, path), now };
-    const got = jwt ? await verifyServiceJwt(jwt, rules) : await verifyServiceToken(serviceTokenOf(request), rules);
+    const got = await verifyServiceJwt(jwt, rules);
     if (got.why === 'cleanup' && got.action !== 'pod_stop') return { refused: 'why' };
     if (request.method !== 'GET' && !(await firstUse(env, got, now))) return { refused: 'used' };
-    console.log(JSON.stringify({ service: got.iss, format: jwt ? 'jwt' : 'fs1', login: got.login, action: got.action, why: got.why, jti: got.jti }));
+    console.log(JSON.stringify({ service: got.iss, login: got.login, action: got.action, why: got.why, jti: got.jti }));
     return { access: { login: got.login, scope: 'full', service: true } };
   } catch (err) {
     return refusal(err);

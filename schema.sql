@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS fleet_prefs (
   updated TEXT NOT NULL
 );
 
--- Service tokens (fs1) already used for a call that is not a read, so a copied one is refused. A row goes once the token has expired.
+-- Service JWTs (by jti) already used for a call that is not a read, so a copied one is refused. A row goes once the token has expired.
 CREATE TABLE IF NOT EXISTS fleet_service_tokens (
   jti TEXT PRIMARY KEY,
   exp INTEGER NOT NULL           -- unix seconds

@@ -28,8 +28,8 @@ jobs:
           bun-version: 1.4.3
       - run: bun install --frozen-lockfile --ignore-scripts
       - run: bun test
-      - name: The service token files match flisk-sh/connectors
-        run: bun scripts/sync-service-token.mjs --check
+      - name: The service JWT file matches flisk-sh/connectors
+        run: bun scripts/sync-service-jwt.mjs --check
       - name: Grasp guard (a newcomer can repeat the core of each text)
         run: bun scripts/grasp.mjs
 

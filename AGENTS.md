@@ -4,7 +4,7 @@ Fleet is a Cloudflare Worker (`src/index.js`) with the shared D1 database `flisk
 
 ## Check before you push
 
-- `bun test` after `bun install --frozen-lockfile --ignore-scripts` (one dependency: `jose`, for service tokens).
+- `bun test` after `bun install --frozen-lockfile --ignore-scripts` (one dependency: `jose`, for service JWTs).
 - `bunx wrangler@4 deploy --dry-run --outdir dist-worker` bundles the Worker without deploying. CI runs both.
 
 ## Never run without asking the user
