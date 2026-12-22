@@ -4,8 +4,7 @@ import { createPod, publicUrl, readFile, runPod, stopPod, priceTable, writeFile,
 import { handleMcp } from './mcp.js';
 import { addCall, CallCounter, totalCalls } from './counter.js';
 import { isProbeKey } from './probe-key.js';
-import { callersOf, checkJwt, tokenAccess } from './service-callers.js';
-import { answerCheck, CHECK_PATH } from './service-token.js';
+import { callersOf, CHECK_PATH, checkJwt, tokenAccess } from './service-callers.js';
 import { SERVER_CARD_PATHS, serverCardJson } from './server-card.js';
 import { bearer, githubAuthorizeUrl, githubLogin } from './auth.js';
 import { esc, homePage, messagePage, notFoundPage, shell } from './page.js';
@@ -48,24 +47,6 @@ const redirect = (location, extra = {}) => new Response(null, { status: 303, hea
 async function keysFor(request, env, login, providers) {
   const stored = vaultReady(env) ? await connectedKeys(env, login).catch(() => ({})) : {};
   return { ...stored, ...providerKeys(request, providers) };
-}
-
-// A trusted site's call: Authorization: Bearer <service secret> and X-On-Behalf-Of: <GitHub login>.
-// Each site has its own secret: CHAT_SERVICE_SECRET for chat, SERVICE_SECRET_<NAME> (for example SERVICE_SECRET_SHIP) for others,
-// so one site's secret can be rotated or revoked without touching the rest.
-export function serviceAccess(env, request) {
-  const login = (request.headers.get('x-on-behalf-of') || '').trim();
-  if (!/^[A-Za-z0-9-]{1,39}$/.test(login)) return null;
-  const given = bearer(request) || '';
-  let ok = false;
-  for (const [name, secret] of Object.entries(env)) {
-    if (name !== 'CHAT_SERVICE_SECRET' && !/^SERVICE_SECRET_[A-Z0-9_]+$/.test(name)) continue;
-    if (typeof secret !== 'string' || secret.length < 32 || given.length !== secret.length) continue;
-    let diff = 0;
-    for (let i = 0; i < secret.length; i++) diff |= given.charCodeAt(i) ^ secret.charCodeAt(i);
-    if (diff === 0) ok = true;
-  }
-  return ok ? { login, scope: 'full', service: true } : null;
 }
 
 // Provider keys that come with the request.
@@ -230,7 +211,7 @@ async function handleCore(request, env = {}, opts = {}) {
   if (request.method === 'GET' && path === CHECK_PATH) {
     const rules = { callers: callersOf(env), aud: origin, now: Math.floor(Date.now() / 1000) };
     const jwt = await checkJwt(request, rules);
-    return jwt ? new Response(null, { status: jwt.refused ? 401 : 204, headers: { 'cache-control': 'no-store' } }) : answerCheck(request, rules);
+    return new Response(null, { status: jwt && !jwt.refused ? 204 : 401, headers: { 'cache-control': 'no-store' } });
   }
   // The number of MCP tool calls so far (src/counter.js), public: what GEL's endowment check reads.
   if (request.method === 'GET' && path === '/api/count') {
@@ -419,15 +400,14 @@ async function handleCore(request, env = {}, opts = {}) {
     return answer ? json(200, answer) : new Response(null, { status: 202 });
   }
 
-  // A trusted site (chat.flisk.si) signs users in itself and calls the API for them: the shared secret plus
-  // X-On-Behalf-Of: <GitHub login>. Such a call is full access for that login and may also connect provider keys.
-  // The signed service token (src/service-callers.js) replaces that secret; both work until every caller has switched.
+  // A Flisk service (chat, ship, learn, bot, connectors) signs users in itself and calls the API for them with a signed JWT
+  // (src/service-callers.js). The person comes from the token. Such a call is full access for that login and may also connect provider keys.
   const token = await tokenAccess(env, request, { path, origin });
   if (token?.refused) {
     console.warn(`service token refused: ${token.refused}`);
     return json(401, { error: 'service token refused' });
   }
-  const service = token?.access || serviceAccess(env, request);
+  const service = token?.access;
   const access = service || (await accessForKey(env, bearer(request)));
   const login = access?.login;
   if (!login) return json(401, { error: `missing, revoked or unknown fleet key. Create one at ${origin}/console?section=keys and send it as "Authorization: Bearer fleet_..."` });
