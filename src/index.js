@@ -34,7 +34,7 @@ const SECURITY = {
   'x-frame-options': 'DENY',
   'referrer-policy': 'same-origin',
   'strict-transport-security': 'max-age=31536000',
-  'content-security-policy': "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline' https://flisk.si https://flisk.sh; img-src 'self' data: https://flisk.si; form-action 'self' https://github.com https://practice.flisk.si; connect-src 'self' https://analytics.flisk.si https://flisk.sh; frame-ancestors https://analytics.flisk.si; base-uri 'none'",
+  'content-security-policy': "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline' https://flisk.si https://flisk.sh; img-src 'self' data: https://flisk.si; form-action 'self' https://github.com; connect-src 'self' https://analytics.flisk.si https://flisk.sh; frame-ancestors https://analytics.flisk.si; base-uri 'none'",
 };
 const json = (status, body) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
@@ -175,11 +175,6 @@ async function tryPod(request, env, login, providers, fetchImpl, waitUntil = nul
   });
 }
 
-// Sites that may call the pod API from a browser tab (the labs run steps in a pod). Calls carry a bearer key, never a cookie,
-// so letting these origins read the answer gives them nothing the key holder could not already do.
-const BROWSER_ORIGINS = new Set(['https://practice.flisk.si']);
-const corsPath = (path) => path === '/v1/pods' || path.startsWith('/v1/pods/');
-
 // A plain-HTTP request is sent to the same address on https (path and query kept). Local development hosts stay on http.
 // Non-GET/HEAD requests use 308 so clients preserve method and body instead of rewriting to GET.
 export function httpsRedirect(rawUrl, method = 'GET') {
@@ -193,31 +188,7 @@ export function httpsRedirect(rawUrl, method = 'GET') {
 async function route(request, env = {}, opts = {}) {
   const plain = httpsRedirect(request.url, request.method);
   if (plain) return plain;
-  const origin = request.headers.get('origin') || '';
-  const path = new URL(request.url).pathname.replace(/\/+$/, '');
-  if (!BROWSER_ORIGINS.has(origin) || !corsPath(path)) return handleCore(request, env, opts);
-  const cors = { 'access-control-allow-origin': origin, vary: 'Origin' };
-  if (request.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS', 'access-control-allow-headers': request.headers.get('access-control-request-headers') || 'authorization, content-type', 'access-control-max-age': '86400' } });
-  }
-  const res = await handleCore(request, env, opts);
-  const out = new Response(res.body, res);
-  for (const [k, v] of Object.entries(cors)) out.headers.set(k, v);
-  return out;
-}
-
-// "Use this key in the labs": one confirm click in the cabinet creates a key and hands it to the lab page in the URL
-// fragment (never sent to a server; the page removes it at once). Only the origins in BROWSER_ORIGINS can receive it.
-const labReturn = (raw) => {
-  try {
-    const u = new URL(String(raw || ''));
-    return BROWSER_ORIGINS.has(u.origin) ? u : null;
-  } catch {
-    return null;
-  }
-};
-function labKeyPage(back) {
-  return shell('Send a key to the labs · fleet', `<section class="msg"><p class="m label">fleet</p><h1 style="font-size:clamp(36px,5vw,64px)">Use fleet in the labs?</h1><p class="lede">This creates a new key named "labs" and sends it to ${esc(back.host)} in this browser. You can revoke it any time under Keys.</p><form method="post" action="/console/lab-key" class="cta-row" style="margin-top:24px"><input type="hidden" name="return" value="${esc(back.href)}"><button class="b inv" type="submit">Create key and go back</button><a class="b" href="${esc(back.href)}">Cancel</a></form></section>`);
+  return handleCore(request, env, opts);
 }
 
 async function handleCore(request, env = {}, opts = {}) {
@@ -350,22 +321,6 @@ async function handleCore(request, env = {}, opts = {}) {
     const session = await readSession(env, request);
     if (!session) return request.method === 'GET' ? redirect(`/auth/start?next=${encodeURIComponent(path + url.search)}`) : html(messagePage('Signed out', 'Sign in again.'), 401);
     const { login } = session;
-    if (path === '/console/lab-key') {
-      if (request.method === 'GET') {
-        const back = labReturn(url.searchParams.get('return'));
-        return back ? html(labKeyPage(back), 200, { 'cache-control': 'no-store' }) : html(messagePage('Unknown page', 'Keys can only be sent back to Practice & Learn AI.'), 400);
-      }
-      if (request.method === 'POST') {
-        if (!sameOrigin(request, origin)) return html(messagePage('Not allowed', 'This form only works from fleet itself.'), 403);
-        const form = await request.formData().catch(() => null);
-        const back = labReturn(form?.get('return'));
-        if (!back) return html(messagePage('Unknown page', 'Keys can only be sent back to Practice & Learn AI.'), 400);
-        const made = await createKey(env, login, 'labs');
-        if (!made.key) return html(messagePage('No key created', made.error || 'Try again.'), 400);
-        back.hash = 'fleet-key=' + encodeURIComponent(made.key);
-        return redirect(back.href, { 'cache-control': 'no-store' });
-      }
-    }
     if (request.method === 'GET' && path === '/console/demo') return html(demoPage(), 200, { 'cache-control': 'no-store' });
     if (request.method === 'POST' && path === '/console/demo') {
       if (!sameOrigin(request, origin)) return json(403, { error: 'this only works from fleet itself' });
