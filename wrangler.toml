@@ -11,6 +11,8 @@ routes = [{ pattern = "fleet.flisk.si", custom_domain = true }]
 binding = "DB"
 database_name = "flisk-inference"
 database_id = "f72dd429-fe8d-459c-ae1e-8ab1793ed315"
+# The database is shared, so this Worker records its applied migrations/ in its own table.
+migrations_table = "fleet_migrations"
 
 # The browser pod (github.com/flisk-sh/linux2wasm, pinned): a Linux that runs in the visitor's tab, served as plain files at /browserpod/.
 # Static files are free and do not count as Worker requests. The files are not in git, so every deploy fetches them first

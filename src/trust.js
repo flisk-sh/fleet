@@ -77,7 +77,7 @@ export function privacyPage() {
     )}
 <section class="sec">
 <h2>Sign-in</h2>
-<p>You sign in with GitHub through OAuth. Fleet asks GitHub to confirm your login and then keeps a signed session cookie in your browser; the session itself is not stored on a server. Fleet does not receive your GitHub password. Signing out clears the cookie.</p>
+<p>You sign in with GitHub through OAuth. Fleet asks GitHub to confirm your login and then keeps a signed session cookie in your browser; the session itself is not stored on a server. Fleet does not receive your GitHub password. It keeps your GitHub id (a number) next to your login, because a login name can pass to another person and the id cannot. For accounts made before it did, fleet asks GitHub which id each login has now. Signing out clears the cookie.</p>
 </section>
 <section class="sec">
 <h2>Fleet keys</h2>
