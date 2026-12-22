@@ -92,7 +92,8 @@ export function createFleetd({ token, maxPods = 10, maxTtl = 3600, root = tmpdir
       }
       if (req.method === 'DELETE' && id && !action) return send(200, { ok: true, alreadyGone: !(await kill(id)) });
     } catch (e) {
-      return send(500, { error: String(e?.message || e) });
+      console.error('fleetd request failed:', e?.stack || e);
+      return send(500, { error: 'internal server error' });
     }
     return send(404, { error: 'not found' });
   };
