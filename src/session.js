@@ -1,4 +1,4 @@
-// Signed session cookie: "<login>.<expiry ms>.<hmac>". Nothing is stored, so a sign-in costs no KV write.
+// Signed session cookie: "<login>[:<GitHub id>].<expiry ms>.<hmac>". Nothing is stored, so a sign-in costs no KV write.
 const enc = new TextEncoder();
 const COOKIE = 'fleet_sess';
 const DAYS = 7;
@@ -19,8 +19,8 @@ function sameText(a, b) {
 
 const secretOf = (env) => env.SESSION_SECRET || '';
 
-export async function makeSession(env, login, now = Date.now()) {
-  const body = `${login}.${now + DAYS * 86400_000}`;
+export async function makeSession(env, login, now = Date.now(), id = null) {
+  const body = `${id ? `${login}:${id}` : login}.${now + DAYS * 86400_000}`;
   const value = `${body}.${await hmac(secretOf(env), body)}`;
   return `${COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${DAYS * 86400}`;
 }
@@ -34,10 +34,11 @@ export async function readSession(env, request, now = Date.now()) {
   const at = raw.lastIndexOf('.');
   const body = raw.slice(0, at);
   const sig = raw.slice(at + 1);
-  const [login, exp] = [body.slice(0, body.lastIndexOf('.')), Number(body.slice(body.lastIndexOf('.') + 1))];
-  if (!login || !(exp > now)) return null;
+  const [who, exp] = [body.slice(0, body.lastIndexOf('.')), Number(body.slice(body.lastIndexOf('.') + 1))];
+  if (!who || !(exp > now)) return null;
   if (!sameText(await hmac(secretOf(env), body), sig)) return null;
-  return { login };
+  const [login, id] = who.split(':'); // GitHub names hold no ":"
+  return { login, id: Number(id) || null }; // no id: a session from before, or the local dev login
 }
 
 // Forms post only from our own pages.

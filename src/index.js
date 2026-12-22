@@ -24,6 +24,7 @@ import { aboutPage, contactPage, developersPage, privacyPage } from './trust.js'
 import { DEMO_PROVIDERS, demoPage, demoRun } from './demo.js';
 import { fieldsOf, joinFields } from './providers/fields.js';
 import { clearSession, makeSession, readSession, sameOrigin } from './session.js';
+import { fillLater, noteLogin, ownsName, recordSignIn } from './people.js';
 import { withSecurityHeaders } from './security-headers.js';
 
 export { CallCounter };
@@ -44,6 +45,9 @@ const redirect = (location, extra = {}) => new Response(null, { status: 303, hea
 
 // The provider keys for one call: keys the user connected in the Console, then any sent in headers (headers win).
 // Header keys are never written anywhere.
+// Sign-in by someone whose GitHub name another account had when fleet's rows were made (src/people.js).
+const OTHER_ACCOUNT = ['This name has data from another account', 'Fleet already holds data under your GitHub name for a different GitHub account, so it cannot sign you in. Write to us privately: github.com/flisk-sh/fleet/security/advisories/new'];
+
 async function keysFor(request, env, login, providers) {
   const stored = vaultReady(env) ? await connectedKeys(env, login).catch(() => ({})) : {};
   return { ...stored, ...providerKeys(request, providers) };
@@ -282,11 +286,12 @@ async function handleCore(request, env = {}, opts = {}) {
     const cookie = /(?:^|;\s*)fleet_state=([^;]+)/.exec(request.headers.get('cookie') || '')?.[1] || '';
     const code = url.searchParams.get('code') || '';
     if (!env.DB || !env.SESSION_SECRET || !code || !state || state !== cookie) return html(messagePage('Sign-in failed', 'The sign-in link expired. Start again.'), 400);
-    const login = await githubLogin(env, code, fetchImpl);
-    if (!login) return html(messagePage('Sign-in failed', "GitHub didn't confirm the sign-in. Start again."), 400);
+    const who = await githubLogin(env, code, fetchImpl);
+    if (!who) return html(messagePage('Sign-in failed', "GitHub didn't confirm the sign-in. Start again."), 400);
     const nextCookie = /(?:^|;\s*)fleet_next=([^;]+)/.exec(request.headers.get('cookie') || '')?.[1];
     const headers = new Headers({ location: safeNext(nextCookie ? decodeURIComponent(nextCookie) : '') });
-    headers.append('set-cookie', await makeSession(env, login));
+    if (!(await recordSignIn(env, who))) return html(messagePage(...OTHER_ACCOUNT), 403);
+    headers.append('set-cookie', await makeSession(env, who.login, Date.now(), who.id));
     headers.append('set-cookie', 'fleet_state=; Path=/auth; Max-Age=0');
     headers.append('set-cookie', 'fleet_next=; Path=/auth; Max-Age=0');
     return new Response(null, { status: 303, headers });
@@ -302,6 +307,8 @@ async function handleCore(request, env = {}, opts = {}) {
     const session = await readSession(env, request);
     if (!session) return request.method === 'GET' ? redirect(`/auth/start?next=${encodeURIComponent(path + url.search)}`) : html(messagePage('Signed out', 'Sign in again.'), 401);
     const { login } = session;
+    if (!(await ownsName(env, login, session.id))) return html(messagePage(...OTHER_ACCOUNT), 403, { 'set-cookie': clearSession() });
+    await noteLogin(env, login);
     if (request.method === 'GET' && path === '/console/demo') return html(demoPage(), 200, { 'cache-control': 'no-store' });
     if (request.method === 'POST' && path === '/console/demo') {
       if (!sameOrigin(request, origin)) return json(403, { error: 'this only works from fleet itself' });
@@ -408,6 +415,7 @@ async function handleCore(request, env = {}, opts = {}) {
     return json(401, { error: 'service token refused' });
   }
   const service = token?.access;
+  if (service) await noteLogin(env, service.login); // a service sends only the name; the fill adds the id
   const access = service || (await accessForKey(env, bearer(request)));
   const login = access?.login;
   if (!login) return json(401, { error: `missing, revoked or unknown fleet key. Create one at ${origin}/console?section=keys and send it as "Authorization: Bearer fleet_..."` });
@@ -521,6 +529,9 @@ export async function handle(request, env = {}, opts = {}) {
 
 export default {
   // waitUntil lets the usage log be written after the answer is sent, so logging adds no time to a call.
-  fetch: async (request, env, ectx) =>
-    withSecurityHeaders(await handle(request, env, { waitUntil: ectx?.waitUntil ? (p) => ectx.waitUntil(p) : null }).catch((e) => (console.error('fleet failed:', e), json(500, { error: 'fleet failed' })))),
+  fetch: async (request, env, ectx) => {
+    const waitUntil = ectx?.waitUntil ? (p) => ectx.waitUntil(p) : null;
+    fillLater(env, waitUntil);
+    return withSecurityHeaders(await handle(request, env, { waitUntil }).catch((e) => (console.error('fleet failed:', e), json(500, { error: 'fleet failed' }))));
+  },
 };
