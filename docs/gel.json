@@ -83,5 +83,13 @@
   "endowment": {
     "unit": "MCP tool calls",
     "count": "https://fleet.flisk.si/api/count"
+  },
+  "third_party_hosts": {
+    "allow": [
+      {
+        "host": "fonts.googleapis.com",
+        "reason": "assets/og.html is a local render source for the social image and is never served; it is only opened by hand to render assets/og.png"
+      }
+    ]
   }
 }

@@ -1,5 +1,5 @@
 // Pages. Warm paper and ink in the spirit of particle.ai, with Flisk touches (dark product bar, green >_ mark,
-// status pill, copy box, green buttons) from flisk.sh and inference.flisk.si. Fonts are free Google Fonts.
+// status pill, copy box, green buttons) from flisk.sh and inference.flisk.si. Fonts are free Google Fonts, served from /fonts (no request to Google).
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -9,7 +9,6 @@ import { HI_KEY_TEXT, HI_STATUS } from './i18n-hi.js';
 import { headTags, HOME, ICON_TAGS, jsonLd, PAGE_PATH, PAGES, SKIP_CSS, SKIP_LINK } from './seo.js';
 
 export const FONTS =
-  '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
   '<link rel="stylesheet" href="/fonts/fonts-24b4e4e4.css">';
 
 const GRAIN =
