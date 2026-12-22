@@ -2,15 +2,15 @@
 
 One API for every agent pod. A pod is a Linux machine your agent can run commands in.
 
-Fleet starts each pod on the cheapest sandbox provider you have a key for, and moves to the next one when a provider fails. You bring your own provider accounts: connect each one once in the cabinet (fleet keeps the key encrypted), or send its key with each call.
+Fleet starts each pod on the cheapest sandbox provider you have a key for, and moves to the next one when a provider fails. You bring your own provider accounts: connect each one once in the Console (fleet keeps the key encrypted), or send its key with each call.
 
-Status: active, live at https://fleet.flisk.si. Sign in with GitHub to reach the cabinet: up to 10 named fleet keys, your pods, an overview, providers and docs. Providers marked Working on the pricing page have been run end to end on a real account. The others are written from the providers' public API docs and tested against fake replies only.
+Status: active, live at https://fleet.flisk.si. Sign in with GitHub to reach the Console: up to 10 named fleet keys, your pods, an overview, providers and docs. Providers marked Working on the pricing page have been run end to end on a real account. The others are written from the providers' public API docs and tested against fake replies only.
 
 ## Providers
 
 Compare providers and prices at https://fleet.flisk.si/pricing. For each provider's status, the header for its key, its price and its source, use the API (`GET /v1/prices`, no key needed). All of it is read from each provider's own file in `src/providers/`, so this README does not repeat it and cannot go stale.
 
-Most providers need one API key. Fleet pod needs `token@https://your-fleetd-address`, and Railway needs a project token from the project's Tokens settings. Three providers use colon-separated values in one header (the cabinet's Providers page has one input per part): Blaxel `workspace:key`, Vercel `token:projectId[:teamId]`, boat `key[:organization]`.
+Most providers need one API key. Fleet pod needs `token@https://your-fleetd-address`, and Railway needs a project token from the project's Tokens settings. Three providers use colon-separated values in one header (the Console's Providers page has one input per part): Blaxel `workspace:key`, Vercel `token:projectId[:teamId]`, boat `key[:organization]`.
 
 Working means fleet has started, run commands and files in, and stopped pods on a real account of that provider. **Untested** providers are built from public docs and pass tests against fake replies, so they should work; they wait for a test on a real account (`bun scripts/real-check.mjs`). **Blocked** providers cannot be tested yet: the provider is down, asks for a card, or is invitation only. Have an account at one of them, or want another provider ([#4](https://github.com/flisk-sh/fleet/issues/4))? Help is welcome.
 
@@ -56,7 +56,7 @@ curl -X POST https://fleet.flisk.si/v1/pods \
 
 `POST /mcp` is an MCP server with seven tools: `pod_create`, `pod_run`, `pod_write_file`, `pod_read_file`, `pod_list`, `pod_stop`, and `provider_add` (how to add your provider, with a starter adapter; see [Add a provider](#add-a-provider)).
 
-The tools carry MCP annotations: `pod_list`, `pod_read_file` and `provider_add` are `readOnlyHint`, `pod_stop` is `destructiveHint`, `pod_create` and `pod_run` are `openWorldHint`. A fleet key made as **Read-only** in the cabinet sees only `pod_list`, `pod_read_file` and `provider_add`, gets an error from the other tools, and can list pods and read their files and history over HTTP. Other pod requests get 403. A database made before this needs `ALTER TABLE fleet_keys ADD COLUMN scope TEXT NOT NULL DEFAULT 'full';` once (`wrangler d1 execute flisk-inference --remote`) before read-only keys can be made.
+The tools carry MCP annotations: `pod_list`, `pod_read_file` and `provider_add` are `readOnlyHint`, `pod_stop` is `destructiveHint`, `pod_create` and `pod_run` are `openWorldHint`. A fleet key made as **Read-only** in the Console sees only `pod_list`, `pod_read_file` and `provider_add`, gets an error from the other tools, and can list pods and read their files and history over HTTP. Other pod requests get 403. A database made before this needs `ALTER TABLE fleet_keys ADD COLUMN scope TEXT NOT NULL DEFAULT 'full';` once (`wrangler d1 execute flisk-inference --remote`) before read-only keys can be made.
 
 ```json
 { "mcpServers": { "fleet": {
@@ -71,9 +71,9 @@ The tools carry MCP annotations: `pod_list`, `pod_read_file` and `provider_add` 
 In Cloudflare D1 (`schema.sql`), sized for the free plan: every write is one row, every read uses an index.
 
 - A SHA-256 hash of each fleet key, its name and when it was created and last used (written at most once a day).
-- Pod facts for the cabinet: provider, size, price, start and stop times, and which providers failed first. The pod id is cut at the first `~`, so E2B's access token is never stored.
+- Pod facts for the Console: provider, size, price, start and stop times, and which providers failed first. The pod id is cut at the first `~`, so E2B's access token is never stored.
 - A usage log with one row per pod call (start, run, write, read, stop): pod id, time, status, how long it took and, for `run`, the first 200 characters of the command and its exit code, and for `write` and `read` the file path. The cabinet shows it as a pod's history (click a pod id on the Pods page), and `GET /v1/pods/:id/history` returns it. The command line is stored as sent, so keep secrets in `env`, which is not recorded. A database made before this needs `ALTER TABLE fleet_calls ADD COLUMN detail TEXT; ALTER TABLE fleet_calls ADD COLUMN exit_code INTEGER;` once, and `schema.sql` re-run for the new index; until then fleet keeps logging without the detail.
-- Provider keys you connect in the cabinet, encrypted with AES-GCM under the `PROVIDER_KEYS_SECRET` secret (`src/vault.js`); only the last 4 characters are kept readable, to tell keys apart. Disconnect deletes the key. Keys sent in headers are never stored.
+- Provider keys you connect in the Console, encrypted with AES-GCM under the `PROVIDER_KEYS_SECRET` secret (`src/vault.js`); only the last 4 characters are kept readable, to tell keys apart. Disconnect deletes the key. Keys sent in headers are never stored.
 - Sessions are signed cookies, not stored.
 - A count of MCP tool calls: a tool name and a total in a Durable Object (`src/counter.js`), nothing about the call or who made it. Calls with GEL's own user agent are not counted. The total is public: `GET /api/count` answers `{"made": N}`.
 
@@ -123,7 +123,7 @@ A provider is one file. The steps below are also returned by the `provider_add` 
 4. Optional calls: writeFile and readFile (else fleet falls back to run), and publicUrl(key, id, port) when the provider can share a port. Put whatever run() needs later into the pod id (fleet stores nothing; see pack/unpack in e2b.js), and never put a fleet key or your own secret in it.
 5. Fill in facts: blurb, regions (required: where its pods run, as a list of US, EU, Asia or a country code such as CH, from the provider's own page; ask the provider if the page does not say), billing, credit, card (true, false or null when unknown), minimum, maxCpu, maxRam, session (seconds, or null), concurrent, startsPerDay, badges and source. Quote only what the provider's own page says, and put the date you read it in a comment. If the key has more than one part (workspace + key), set facts.fields; see src/providers/fields.js.
 6. Run bun test. test/provider-contract.test.js checks every provider file: the five calls, the key header, the price, the facts, regions, and that the pages list it. For an E2B-compatible provider it also runs create and run against fake replies and fails if you left the E2B name, prices or facts in place. A provider with its own API may add src/providers/<id>.test.js next to its file with fake replies; bun test finds it.
-7. The provider now shows as Untested on the home page, /v1/prices, /pricing, /podlytics and in the cabinet. That is the honest state; do not set working yet.
+7. The provider now shows as Untested on the home page, /v1/prices, /pricing, /podlytics and in the Console. That is the honest state; do not set working yet.
 8. Run it for real: start a local fleet with bun scripts/dev.mjs and run FLEET_KEY=fleet_... PROVIDER=<id> PROVIDER_KEY=... bun scripts/real-check.mjs http://localhost:8799. It starts a pod, runs with env, cwd and timeout, writes and reads a file, times out a command, stops it and stops it again.
 9. When every step passes, set working: 'YYYY-MM-DD' in the same file. That is the only place the status lives. Paste the real-check table into the pull request and say whether you run the provider.
 10. Optional, in the same file: logo: '/assets/logos/<id>.<hash>.png' (place the real mark in web/assets/logos/ and use the first 12 hex digits of its SHA-256 hash; without a logo a letter tile shows) and reference: { tier, gpu, byoc, rate, isolation, persistence, billing, cold } for the /podlytics Isolation & state tab (copy the shape from src/providers/getrollouts.js). The README lists no providers: the pricing page and GET /v1/prices read them from the file.

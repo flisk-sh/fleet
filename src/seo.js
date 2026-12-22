@@ -19,7 +19,7 @@ Canonical: ${SITE}/.well-known/security.txt
 export const SKIP_LINK = '<a class="skip" href="#main" tabindex="1">Skip to content</a>';
 export const SKIP_CSS = '.skip{position:absolute;left:12px;top:-64px;z-index:1000;background:#171715;color:#f7f5e4;padding:11px 16px;font:12px/1 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.06em;text-decoration:none;border:2px solid #22c55e}.skip:focus{top:46px}';
 
-// Public, indexable pages. Everything else (the cabinet, the API) stays out of search.
+// Public, indexable pages. Everything else (the Console, the API) stays out of search.
 export const PAGES = {
   '/': {
     title: 'fleet: one API for every agent pod',
@@ -63,7 +63,7 @@ export const PAGES = {
   },
   '/developers': {
     title: 'Developers · fleet',
-    description: 'The fleet developer portal: API docs, SKILL.md, the OpenAPI document, the key cabinet, the demo sandbox and support for building agents on fleet.',
+    description: 'The fleet developer portal: API docs, SKILL.md, the OpenAPI document, the Console, the demo sandbox and support for building agents on fleet.',
   },
 };
 

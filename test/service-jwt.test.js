@@ -12,10 +12,10 @@ const b64u = (bytes) => Buffer.from(bytes).toString('base64url');
 const priv = {};
 const pubs = {};
 beforeAll(async () => {
-  for (const name of ['ship', 'learn', 'bot', 'connectors']) {
+  for (const name of ['ship', 'learn', 'bot', 'connectors', 'chat-e2e']) {
     const p = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);
     priv[name] = b64u(await crypto.subtle.exportKey('pkcs8', p.privateKey));
-    pubs[`FS1_PUB_${name.toUpperCase()}_${KID}`] = b64u(await crypto.subtle.exportKey('raw', p.publicKey));
+    pubs[`FS1_PUB_${name.toUpperCase().replace(/-/g, '_')}_${KID}`] = b64u(await crypto.subtle.exportKey('raw', p.publicKey));
   }
 });
 
@@ -71,6 +71,9 @@ describe('service JWTs on fleet', () => {
     expect((await go(e, 'connectors', 'pod_list', 'GET', '/v1/pods', undefined, { why: 'approved' })).status).toBe(200);
     expect((await go(e, 'bot', 'pod_create', 'POST', '/v1/pods', {})).status).toBe(401);
     expect((await go(e, 'bot', 'pod_create', 'POST', '/v1/pods', {}, { login: 'flisk-bot' })).status).not.toBe(401);
+    expect((await go(e, 'chat-e2e', 'pod_create', 'POST', '/v1/pods', {}, { login: 'someone-else' })).status).toBe(401);
+    expect((await go(e, 'chat-e2e', 'pod_create', 'POST', '/v1/pods', {}, { login: 'flisk-chat-e2e' })).status).not.toBe(401);
+    expect((await go(e, 'chat-e2e', 'connect_provider', 'PUT', '/v1/connections/fake', { key: 'x' }, { login: 'flisk-chat-e2e' })).status).toBe(401);
   });
 
   test('a cleanup may only stop computers', async () => {

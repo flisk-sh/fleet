@@ -12,6 +12,8 @@ export const CALLERS = {
   ship: { actions: ['pod_create', 'pod_run', 'pod_write_file', 'pod_share', 'pod_stop', 'pod_list', 'connections', 'connect_provider', 'disconnect_provider'], why: ['person', 'cleanup'] },
   learn: { actions: [...POD, 'connections', 'connect_provider'], why: ['person'] },
   // A model picks bot's commands and nobody approves them, so it acts for its own login only.
+  // chat's daily live test (flisk-sh/chat scripts/e2e-live.mjs): its own key, made by flisk-sh/secrets, and only its own test login.
+  'chat-e2e': { actions: [...POD, 'pod_share'], why: ['person'], logins: ['flisk-chat-e2e'] },
   bot: { actions: POD, why: ['person'], logins: ['flisk-bot'] },
 };
 
