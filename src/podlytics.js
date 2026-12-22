@@ -7,8 +7,7 @@ import { headTags, PAGES, SKIP_CSS, SKIP_LINK } from './seo.js';
 import { REFERENCE, REFERENCE_TIERS, scenarios } from './reference.js';
 
 const PL_FONTS =
-  '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
-  '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">';
+  '<link rel="stylesheet" href="/fonts/fonts-d74486ef.css">';
 
 export const PL_SIZES = [
   { cpu: 1, ram: 1 },

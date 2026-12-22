@@ -1,5 +1,5 @@
 // Pages. Warm paper and ink in the spirit of particle.ai, with Flisk touches (dark product bar, green >_ mark,
-// status pill, copy box, green buttons) from flisk.sh and inference.flisk.si. Fonts are free Google Fonts.
+// status pill, copy box, green buttons) from flisk.sh and inference.flisk.si. Fonts are free Google Fonts, served from /fonts (no request to Google).
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -9,8 +9,7 @@ import { HI_KEY_TEXT, HI_STATUS } from './i18n-hi.js';
 import { headTags, HOME, ICON_TAGS, jsonLd, PAGE_PATH, PAGES, SKIP_CSS, SKIP_LINK } from './seo.js';
 
 export const FONTS =
-  '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
-  '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">';
+  '<link rel="stylesheet" href="/fonts/fonts-24b4e4e4.css">';
 
 const GRAIN =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.06'/%3E%3C/svg%3E\")";

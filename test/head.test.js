@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import { handle } from '../src/index.js';
 
 test('HEAD works like GET without a body', async () => {
@@ -38,4 +38,18 @@ test('the pod API lets no other site read its answers from a browser', async () 
       expect(res.headers.get('access-control-allow-origin')).toBeNull();
     }
   }
+});
+
+describe('no request to Google Fonts', () => {
+  test('pages and the CSP name no Google host and the font files come from /fonts', async () => {
+    const pages = [];
+    for (const path of ['/', '/podlytics']) pages.push(await (await handle(new Request(`https://fleet.test${path}`), {})).text());
+    for (const html of pages) {
+      expect(html).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+      expect(html).toMatch(/<link rel="stylesheet" href="\/fonts\/fonts-[0-9a-f]+\.css">/);
+    }
+    const src = await Bun.file(new URL('../src/index.js', import.meta.url)).text();
+    expect(src).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+    expect(src).toContain("font-src 'self'");
+  });
 });
