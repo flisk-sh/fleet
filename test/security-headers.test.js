@@ -68,7 +68,7 @@ describe('hardening', () => {
     expect(isLocalHost('evil-localhost.com')).toBe(false);
     const env = { DB: {}, PUBLIC_ORIGIN: 'https://fleet.flisk.si', SESSION_SECRET: 's3cret', DEV_LOGIN: 'octo', GITHUB_CLIENT_ID: 'x', GITHUB_CLIENT_SECRET: 'y' };
     const r = await handle(new Request('https://fleet.flisk.si/auth/start', { redirect: 'manual' }), env, {});
-    expect(r.headers.get('set-cookie') || '').not.toContain('fleet_sess');
+    expect(r.headers.get('set-cookie') || '').not.toContain('__Host-flisk_fleet=');
   });
   test('an unexpected error does not leak its message', async () => {
     const worker = (await import('../src/index.js')).default;

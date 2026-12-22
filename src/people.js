@@ -54,10 +54,10 @@ async function settle(env, login, id, createdAt) {
     .run();
 }
 
-// At sign-in, with what GitHub said about the person. False when these rows belong to another account.
+// At sign-in, with what login.flisk.si said about the person. False when these rows belong to another account.
 export async function recordSignIn(env, { login, id, createdAt }) {
   await env.DB.prepare('INSERT OR IGNORE INTO fleet_people (login) VALUES (?)').bind(login).run();
-  if ((await storedId(env, login)) === null) await settle(env, login, id, createdAt);
+  if (createdAt && (await storedId(env, login)) === null) await settle(env, login, id, createdAt);
   return ownsName(env, login, id);
 }
 
