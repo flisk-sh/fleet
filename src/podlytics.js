@@ -1,3 +1,4 @@
+// The header on these pages is FLISK_BAR (page.js), which loads https://flisk.si/assets/bar.js: no second tag here.
 // /podlytics: charts that compare the pod providers, after slopalytics.com's tabs of model charts.
 // Prices come from the provider adapters (each provider's own price page). Speed and success come from fleet's own
 // usage log (the calls table), summed over every account for the last 30 days. No login or pod id leaves the server.
@@ -665,7 +666,7 @@ ${headTags({ path: '/podlytics' })}
 <meta name="theme-color" content="#0b0b0d">
 ${FLISK_SANS}
 <style>${CSS}${SKIP_CSS}</style>
-<script src="https://flisk.si/assets/bar.js" defer></script><script src="https://flisk.si/assets/footer.js" defer></script></head>
+<script src="https://flisk.si/assets/footer.js" defer></script></head>
 <body>
 ${SKIP_LINK}
 ${FLISK_BAR}
