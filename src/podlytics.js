@@ -665,7 +665,7 @@ ${headTags({ path: '/podlytics' })}
 <meta name="theme-color" content="#0b0b0d">
 ${FLISK_SANS}
 <style>${CSS}${SKIP_CSS}</style>
-</head>
+<script src="https://flisk.si/assets/bar.js" defer></script><script src="https://flisk.si/assets/footer.js" defer></script></head>
 <body>
 ${SKIP_LINK}
 ${FLISK_BAR}

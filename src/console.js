@@ -134,7 +134,7 @@ ${ICON_TAGS}
 <meta name="theme-color" content="#161614" media="(prefers-color-scheme: dark)">
 ${FONTS}
 <style>${CSS}${CABINET_CSS}</style>
-</head>
+<script src="https://flisk.si/assets/bar.js" defer></script><script src="https://flisk.si/assets/footer.js" defer></script></head>
 <body>${SKIP_LINK}${FLISK_BAR}<div class="cab">
 <aside class="side">
 <a class="logo" href="/">fleet</a>
