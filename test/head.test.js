@@ -40,18 +40,20 @@ test('the pod API lets no other site read its answers from a browser', async () 
   }
 });
 
-const SANS_LINK = '<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">';
+const SANS_LINK = '<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=2">';
 
 describe('Flisk Sans and no request to Google Fonts', () => {
-  test('every page kind links Flisk Sans, keeps the code font self-hosted and names no Google host', async () => {
+  test('every page kind links Flisk Sans (which also carries JetBrains Mono) and names no Google host', async () => {
     const pages = [];
     for (const path of ['/', '/docs', '/pricing', '/privacy', '/demo', '/podlytics', '/nothing-here']) pages.push([path, await (await handle(new Request(`https://fleet.test${path}`), {})).text()]);
     for (const [path, html] of pages) {
       expect(html, path).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
       expect(html, path).toContain(SANS_LINK);
-      // Text fonts are no longer self-hosted; only the code font stays.
+      // Text fonts and JetBrains Mono are no longer self-hosted; only /podlytics keeps its own Geist Mono.
+      expect(html, path).not.toMatch(/fonts-fa597923|jetbrainsmono/);
       expect(html, path).not.toMatch(/Inter Tight|Geist[,:]|'Geist'/);
-      if (path !== '/nothing-here') expect(html, path).toMatch(/<link rel="stylesheet" href="\/fonts\/fonts-[0-9a-f]+\.css">/);
+      if (path === '/podlytics') expect(html, path).toMatch(/<link rel="stylesheet" href="\/fonts\/fonts-[0-9a-f]+\.css">/);
+      else expect(html, path).not.toContain('href="/fonts/');
     }
   });
   test('the CSP lets Flisk Sans in: its stylesheet from flisk.si, its files from raw.githubusercontent.com', async () => {
@@ -68,7 +70,7 @@ describe('Flisk Sans and no request to Google Fonts', () => {
     const dir = new URL('../web/fonts/', import.meta.url);
     const { readdirSync, readFileSync } = await import('node:fs');
     const files = readdirSync(dir);
-    expect(files.filter((f) => /^(intertight|geist-normal)/.test(f))).toEqual([]);
+    expect(files.filter((f) => /^(intertight|geist-normal|jetbrains)/i.test(f))).toEqual([]);
     for (const css of files.filter((f) => f.endsWith('.css'))) {
       const text = readFileSync(new URL(css, dir), 'utf8');
       expect(text).not.toMatch(/Inter Tight|font-family: 'Geist'/);
