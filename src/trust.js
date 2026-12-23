@@ -98,7 +98,7 @@ export function privacyPage() {
 </section>
 <section class="sec">
 <h2>Fonts</h2>
-<p>The pages are set in Flisk Sans. Your browser loads its stylesheet from flisk.si and its font files from GitHub (raw.githubusercontent.com), so GitHub receives your IP address. The code font is served by fleet itself, with no request to Google.</p>
+<p>The pages are set in Flisk Sans, with JetBrains Mono for code. Your browser loads their stylesheet from flisk.si and the font files from GitHub (raw.githubusercontent.com), so GitHub receives your IP address. There is no request to Google.</p>
 </section>
 <section class="sec">
 <h2>Analytics and sharing</h2>
