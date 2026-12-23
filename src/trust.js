@@ -28,7 +28,7 @@ export function aboutPage() {
 </section>
 <section class="sec">
 <h2>What fleet stores</h2>
-<p>Fleet keys are stored only as SHA-256 hashes. Provider keys you connect in the Console are stored encrypted under a Worker secret, and provider keys sent in headers are never stored. Pod facts and usage history live in Cloudflare D1. Sessions are signed cookies, not stored. MCP tool calls are counted (see below). The <a href="https://github.com/flisk-sh/fleet#what-fleet-stores">README</a> lists every row fleet writes, and <a href="/privacy">the privacy page</a> sums it up.</p>
+<p>Fleet keys are stored only as SHA-256 hashes. Provider keys you connect in the Console are stored encrypted under a Worker secret, and provider keys sent in headers are never stored. Pod facts and usage history live in Cloudflare D1. Sessions are signed cookies, not stored. MCP tool calls are counted (see below). The <a href="https://github.com/flisk-sh/fleet#what-fleet-stores">README</a> lists every row fleet writes, and <a href="https://flisk.si/privacy/">the privacy page</a> sums it up.</p>
 </section>
 <section class="sec">
 <p>Questions? Write to <a href="mailto:hello@flisk.sh">hello@flisk.sh</a> or use <a href="https://github.com/flisk-sh/fleet/issues">GitHub issues</a>.</p>
@@ -105,7 +105,7 @@ export function privacyPage() {
 <p>The pages load Flisk Analytics from flisk.sh, which counts page views for the Flisk sites; it is not an ad network. Fleet does not sell data, does not show third-party ads, and does not share the data above except as needed to run the service on Cloudflare. The API and MCP traffic is served by Cloudflare like the rest of the site.</p>
 </section>
 <section class="sec">
-<p>Questions about privacy? Write to <a href="mailto:hello@flisk.sh">hello@flisk.sh</a>. See also <a href="/about">about fleet</a> and the <a href="https://github.com/flisk-sh/fleet#what-fleet-stores">README</a>.</p>
+<p>Questions about privacy? Write to <a href="mailto:hello@flisk.sh">hello@flisk.sh</a>. See also <a href="https://flisk.si/about/">about fleet</a> and the <a href="https://github.com/flisk-sh/fleet#what-fleet-stores">README</a>.</p>
 </section>`,
   );
 }
