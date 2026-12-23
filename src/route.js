@@ -262,7 +262,7 @@ const fromId = (providers, id) => {
 };
 export const createPod = timed('start', createPodInner, (r) => ({ provider: r.pod?.provider, id: r.pod?.id }));
 // What the history shows: the first 200 characters of the command, or the file path.
-const commandOf = ([, , , body]) => (typeof body?.command === 'string' ? body.command.slice(0, 200) : null);
+const commandOf = ([, , , body]) => (typeof body?.command === 'string' ? body.command : null);
 const pathOf = ([, , , body]) => (typeof body?.path === 'string' ? body.path.slice(0, 200) : null);
 export const runPod = timed('run', runPodInner, (r, [providers, , id]) => fromId(providers, id), commandOf);
 export const stopPod = timed('stop', stopPodInner, (r, [providers, , id]) => fromId(providers, id));

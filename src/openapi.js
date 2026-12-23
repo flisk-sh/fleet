@@ -425,7 +425,7 @@ export const openapiDocument = {
         properties: {
           at: { type: 'string', format: 'date-time' },
           tool: { type: 'string' },
-          detail: { type: ['string', 'null'], description: 'The command (first 200 characters) or the file path.' },
+          detail: { type: ['string', 'null'], description: 'The command (first 200 characters, what looks like a secret is hidden) or the file path.' },
           exitCode: { type: ['integer', 'null'] },
           status: { type: 'integer' },
           ms: { type: 'integer' },

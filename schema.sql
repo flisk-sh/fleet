@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS fleet_calls (
   status INTEGER NOT NULL,
   ms INTEGER NOT NULL,
   error TEXT,
-  detail TEXT,                  -- run: the first 200 characters of the command; write and read: the file path
+  detail TEXT,                  -- run: the first 200 characters of the command, secrets hidden (src/redact.js); write and read: the file path
   exit_code INTEGER             -- run only
   -- On a database made before detail existed, run once:
   --   ALTER TABLE fleet_calls ADD COLUMN detail TEXT; ALTER TABLE fleet_calls ADD COLUMN exit_code INTEGER;
@@ -47,6 +47,13 @@ CREATE INDEX IF NOT EXISTS fleet_calls_login_ref ON fleet_calls (login, ref, n);
 -- /podlytics sums the last 30 days over every account. Without this index that query scans the whole table on every visit.
 -- On a live database run once: CREATE INDEX IF NOT EXISTS fleet_calls_at ON fleet_calls (at, provider, kind, status, ms);
 CREATE INDEX IF NOT EXISTS fleet_calls_at ON fleet_calls (at, provider, kind, status, ms);
+
+-- The usage log kept secrets that were part of a command. src/clean-calls.js hides them in the old rows, from the first to the last.
+CREATE TABLE IF NOT EXISTS fleet_cleanups (
+  name TEXT PRIMARY KEY,
+  at_n INTEGER NOT NULL,   -- the last row of fleet_calls that is done
+  until TEXT NOT NULL      -- goes on until this time, for rows written while the Worker was being replaced
+);
 
 -- Each account's own limits, set in the cabinet. Missing row = the defaults.
 CREATE TABLE IF NOT EXISTS fleet_limits (
