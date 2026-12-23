@@ -211,7 +211,7 @@ export async function demoRun(providers, keys, ctx = {}, emit = () => {}) {
 // The server streams one line per real event, so every bar is a real step in a real pod.
 const PAGE_CSS = `
 .race{padding:40px 48px 64px;border-bottom:1px solid var(--ink)}
-.race h1{font:600 clamp(36px,5.4vw,68px)/.98 var(--head);letter-spacing:-.045em;margin:10px 0 14px}
+.race h1{font:450 clamp(36px,5.4vw,68px)/.98 var(--head);letter-spacing:-.016em;margin:10px 0 14px}
 .race h1 em{font-style:normal;color:var(--green)}
 .race .sub{max-width:64ch;font-size:17px;margin:0}
 .ctl{display:flex;align-items:center;gap:22px;margin:26px 0 22px;flex-wrap:wrap}
@@ -254,7 +254,7 @@ const PAGE_CSS = `
 .result[hidden]{display:none}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--ink);background:var(--card)}
 .stats>div{padding:18px 20px}.stats>div+div{border-left:1px solid var(--ink)}
-.stats b{display:block;font:600 clamp(30px,3.8vw,50px)/1 var(--head);letter-spacing:-.03em;margin-bottom:6px}
+.stats b{display:block;font:450 clamp(30px,3.8vw,50px)/1 var(--head);letter-spacing:-.016em;margin-bottom:6px}
 .stats span{font:11.5px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--dim)}
 .stats .win b{color:var(--green)}
 .versus{border:1px solid var(--ink);border-top:0;background:var(--card);padding:16px 20px;display:grid;gap:10px}

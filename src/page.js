@@ -1,5 +1,5 @@
 // Pages. Warm paper and ink in the spirit of particle.ai, with Flisk touches (dark product bar, green >_ mark,
-// status pill, copy box, green buttons) from flisk.sh and inference.flisk.si. Fonts are free Google Fonts, served from /fonts (no request to Google).
+// status pill, copy box, green buttons) from flisk.sh and inference.flisk.si. Text is set in Flisk Sans (flisk.si); the code font is a self-hosted Google Font served from /fonts (no request to Google).
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -8,8 +8,10 @@ import { STR } from './strings.js';
 import { HI_KEY_TEXT, HI_STATUS } from './i18n-hi.js';
 import { headTags, HOME, ICON_TAGS, jsonLd, PAGE_PATH, PAGES, SKIP_CSS, SKIP_LINK } from './seo.js';
 
+// Flisk Sans (the text typeface, from flisk.si; its files come from raw.githubusercontent.com) plus the self-hosted code font.
+export const FLISK_SANS = '<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">';
 export const FONTS =
-  '<link rel="stylesheet" href="/fonts/fonts-24b4e4e4.css">';
+  `${FLISK_SANS}\n<link rel="stylesheet" href="/fonts/fonts-fa597923.css">`;
 
 const GRAIN =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.06'/%3E%3C/svg%3E\")";
@@ -19,7 +21,7 @@ const GRAIN_DARK =
 
 export const CSS = `
 .ptag{display:inline-flex;align-items:center;gap:7px;vertical-align:middle;white-space:nowrap}.ptag .plogo{flex-shrink:0}
-:root{--paper:#f7f5e4;--card:#fffef6;--ink:#171715;--dim:#6b6a5f;--line:rgba(23,23,21,.14);--green:#16a34a;--glow:#22c55e;--night:#0a0a0e;--grain:${GRAIN};--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;--sans:'Inter Tight',system-ui,-apple-system,'Segoe UI',sans-serif;--head:var(--sans)}
+:root{--paper:#f7f5e4;--card:#fffef6;--ink:#171715;--dim:#57564c;--line:rgba(23,23,21,.14);--green:#16a34a;--glow:#22c55e;--night:#0a0a0e;--grain:${GRAIN};--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;--sans:'Flisk Sans',system-ui,-apple-system,'Segoe UI',sans-serif;--head:var(--sans)}
 @media (prefers-color-scheme:dark){
 :root{color-scheme:dark;--paper:#161614;--card:#1f1f1c;--ink:#f1efe8;--dim:#a8a598;--line:rgba(241,239,232,.16);--green:#3e9a5e;--glow:#4bb06e;--night:#0a0a0e;--grain:${GRAIN_DARK}}
 .st.blocked{background:repeating-linear-gradient(135deg,transparent 0 5px,rgba(241,239,232,.12) 5px 8px)}
@@ -34,7 +36,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--green);outline-offs
 .frame{max-width:1240px;margin:0 auto;background:transparent;position:relative}
 .top{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);height:60px;padding:0 16px;position:relative}
 .top.m{text-transform:none;letter-spacing:0;font:14px/1.3 var(--sans)}
-.top .brand{display:flex;align-items:center;padding:0 12px 0 8px;text-decoration:none;font:600 19px/1 var(--head);letter-spacing:-.02em}
+.top .brand{display:flex;align-items:center;padding:0 12px 0 8px;text-decoration:none;font:450 19px/1 var(--head);letter-spacing:-.016em}
 .top .swp{display:flex;align-items:center}
 .swp span{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:3px}
 .swp a{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:5px 11px;text-decoration:none;color:var(--dim);transition:background .15s,color .15s}
@@ -54,7 +56,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--green);outline-offs
 .top .lang[open] summary{background:var(--ink);color:var(--paper)}
 .top .lang svg{flex-shrink:0}
 .top .lang-menu{position:absolute;top:calc(100% + 4px);right:14px;z-index:50;min-width:200px;display:grid;gap:2px;padding:6px;background:var(--card);border:1px solid var(--ink);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
-.top .lang-menu a{display:flex;justify-content:space-between;gap:24px;padding:9px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font:14px/1.2 'Inter Tight',sans-serif;text-transform:none;letter-spacing:0;white-space:nowrap}
+.top .lang-menu a{display:flex;justify-content:space-between;gap:24px;padding:9px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font:14px/1.2 'Flisk Sans',sans-serif;text-transform:none;letter-spacing:0;white-space:nowrap}
 .top .lang-menu a:hover,.top .lang-menu a:focus-visible{background:var(--paper)}
 .top .lang-menu a[aria-current]{font-weight:600}
 .top .lang-menu .ck{color:var(--green)}
@@ -62,7 +64,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--green);outline-offs
 @media (max-width:1250px){.top .swp a{white-space:nowrap}.top nav{min-width:0;flex:1;overflow-x:auto;scrollbar-width:none;gap:18px}.top nav a{white-space:nowrap}}
 .top nav a.spons{font-weight:600}
 .sponsor{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}.sponsor p{margin:0;max-width:760px}.sponsor .b{white-space:nowrap}
-.logo{display:inline-flex;align-items:center;gap:9px;font:600 22px/1 var(--head);letter-spacing:-.03em;text-decoration:none}
+.logo{display:inline-flex;align-items:center;gap:9px;font:450 22px/1 var(--head);letter-spacing:-.016em;text-decoration:none}
 .logo .mark{width:26px;height:26px;font-size:12px}
 [hidden]{display:none!important}
 .b{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:12px 20px;text-decoration:none;background:transparent;color:var(--ink);font:500 15px/1.1 var(--sans);cursor:pointer}
@@ -82,7 +84,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--green);outline-offs
 .st.untested{color:var(--dim);border-color:var(--dim);border-style:dashed}
 .st.blocked{color:var(--ink);border-style:dashed;background:repeating-linear-gradient(135deg,transparent 0 5px,rgba(23,23,21,.09) 5px 8px)}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:56px;align-items:center;padding:88px 48px 72px}
-h1{font:600 clamp(36px,3.5vw,50px)/1.08 var(--head);letter-spacing:-.038em;margin:0 0 20px;text-wrap:balance}
+h1{font:450 clamp(36px,3.5vw,50px)/1.08 var(--head);letter-spacing:-.016em;margin:0 0 20px;text-wrap:balance}
 .lede{font-size:19px;line-height:1.5;max-width:40ch;margin:0 0 30px;color:var(--dim)}
 .cmd{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:10px 10px 10px 18px;font:14px/1.3 var(--mono);max-width:520px;margin:0 0 14px}
 .cmd code::before{content:'$ ';color:var(--dim)}
@@ -104,7 +106,7 @@ h1{font:600 clamp(36px,3.5vw,50px)/1.08 var(--head);letter-spacing:-.038em;margi
 .sec.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start}
 .sec.two>*,.hero>*{min-width:0}
 .label{color:var(--dim);margin:0 0 10px}
-h2{font:600 clamp(28px,3.2vw,40px)/1.1 var(--head);letter-spacing:-.028em;margin:0 0 18px;text-wrap:balance}
+h2{font:450 clamp(28px,3.2vw,40px)/1.1 var(--head);letter-spacing:-.016em;margin:0 0 18px;text-wrap:balance}
 pre{margin:0;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:16px 18px;overflow-x:auto;white-space:pre;font:13px/1.55 var(--mono)}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;min-width:560px;background:var(--card);border:1px solid var(--line)}
@@ -131,7 +133,7 @@ p.note{color:var(--dim);margin:14px 0 0;max-width:72ch}
 .foot-grid a{display:block;text-decoration:none;margin-bottom:9px;font:12px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.05em}
 .foot-grid a:not(.b):not(.logo){padding:6px 0;margin-bottom:0}
 .foot-grid a:hover{text-decoration:underline}
-.foot-grid a.logo{display:inline-flex;font:600 22px/1 var(--head);text-transform:none;letter-spacing:-.02em;margin:0}
+.foot-grid a.logo{display:inline-flex;font:450 22px/1 var(--head);text-transform:none;letter-spacing:-.016em;margin:0}
 .foot-grid a.b{display:inline-block;margin:0}
 .legal{background:var(--night);color:#c9c9d1;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:10px 48px;font:11px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.06em}
 .legal a{display:inline-block;padding:7px 0;text-decoration:none;margin-right:18px}.legal a:hover{color:#fff}
@@ -414,12 +416,13 @@ export function notFoundPage() {
 <meta name="robots" content="noindex">
 <title>Page not found · fleet</title>
 ${ICON_TAGS}
+${FLISK_SANS}
 <style>
 :root{color-scheme:light dark;--paper:#f7f5e4;--ink:#171715}
 @media (prefers-color-scheme:dark){:root{--paper:#161614;--ink:#f1efe8}}
-body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.5 'Segoe UI',sans-serif}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.5 'Flisk Sans','Segoe UI',sans-serif}
 main{max-width:52rem;margin:0 auto;padding:clamp(6rem,14vw,10rem) 1.5rem 2rem}
-h1{margin:0 0 1.25rem;font:bold clamp(2.5rem,7vw,4.5rem)/1.05 Georgia,serif}
+h1{margin:0 0 1.25rem;font:450 clamp(2.5rem,7vw,4.5rem)/1.05 'Flisk Sans',Georgia,serif;letter-spacing:-.016em}
 .home{display:inline-block;padding:.5rem 0;color:inherit;text-underline-offset:.2em}
 ${SKIP_CSS}
 </style>

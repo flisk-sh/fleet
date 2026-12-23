@@ -39,12 +39,12 @@ const CABINET_CSS = `
 .side form{margin:0}
 .main{padding:0 40px 72px;min-width:0}
 .ctop{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:26px 0 20px;border-bottom:1px solid var(--ink)}
-.ctop h1{font:600 clamp(32px,4vw,46px)/1 var(--head);letter-spacing:-.035em;margin:0;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ctop h1{font:450 clamp(32px,4vw,46px)/1 var(--head);letter-spacing:-.016em;margin:0;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .main h2{font:12px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin:36px 0 12px}
 .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--ink);background:var(--card);margin-top:22px}
 .metrics>div{padding:18px}
 .metrics>div+div{border-left:1px solid var(--ink)}
-.metrics b{display:block;font:600 40px/1 var(--head);letter-spacing:-.03em;margin-bottom:8px}
+.metrics b{display:block;font:450 40px/1 var(--head);letter-spacing:-.016em;margin-bottom:8px}
 .metrics span{color:var(--dim);font-size:13px}
 .bar{display:inline-block;height:10px;background:var(--green);vertical-align:middle}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:22px}
@@ -86,7 +86,7 @@ input:disabled{opacity:.55}
 .pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .pcard{border:1px solid var(--ink);background:var(--card);padding:16px;display:flex;flex-direction:column;gap:10px}
 .pcard[hidden]{display:none}
-.ph{display:flex;align-items:center;gap:10px}.ph b{font:600 22px/1 var(--head);letter-spacing:-.02em;flex:1}
+.ph{display:flex;align-items:center;gap:10px}.ph b{font:450 22px/1 var(--head);letter-spacing:-.016em;flex:1}
 .pmark{flex-shrink:0;width:34px;height:34px;display:grid;place-items:center;background:var(--night);color:var(--glow);font:500 15px var(--mono)}
 .pp{font:500 18px var(--mono)}.pp small{font-size:12px;color:var(--dim)}
 .pcard p{margin:0;color:var(--dim)}

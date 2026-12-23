@@ -37,7 +37,7 @@ const SECURITY = {
   'x-frame-options': 'DENY',
   'referrer-policy': 'same-origin',
   'strict-transport-security': 'max-age=31536000',
-  'content-security-policy': "default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'unsafe-inline' https://flisk.si https://flisk.sh; img-src 'self' data: https://flisk.si; form-action 'self' https://login.flisk.si https://github.com; connect-src 'self' https://analytics.flisk.si https://flisk.sh; frame-ancestors https://analytics.flisk.si; base-uri 'none'",
+  'content-security-policy': "default-src 'none'; style-src 'self' 'unsafe-inline' https://flisk.si; font-src 'self' https://raw.githubusercontent.com; script-src 'unsafe-inline' https://flisk.si https://flisk.sh; img-src 'self' data: https://flisk.si; form-action 'self' https://login.flisk.si https://github.com; connect-src 'self' https://analytics.flisk.si https://flisk.sh; frame-ancestors https://analytics.flisk.si; base-uri 'none'",
 };
 const json = (status, body) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });

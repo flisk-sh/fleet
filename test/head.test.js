@@ -40,16 +40,45 @@ test('the pod API lets no other site read its answers from a browser', async () 
   }
 });
 
-describe('no request to Google Fonts', () => {
-  test('pages and the CSP name no Google host and the font files come from /fonts', async () => {
+const SANS_LINK = '<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">';
+
+describe('Flisk Sans and no request to Google Fonts', () => {
+  test('every page kind links Flisk Sans, keeps the code font self-hosted and names no Google host', async () => {
     const pages = [];
-    for (const path of ['/', '/podlytics']) pages.push(await (await handle(new Request(`https://fleet.test${path}`), {})).text());
-    for (const html of pages) {
-      expect(html).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
-      expect(html).toMatch(/<link rel="stylesheet" href="\/fonts\/fonts-[0-9a-f]+\.css">/);
+    for (const path of ['/', '/docs', '/pricing', '/privacy', '/demo', '/podlytics', '/nothing-here']) pages.push([path, await (await handle(new Request(`https://fleet.test${path}`), {})).text()]);
+    for (const [path, html] of pages) {
+      expect(html, path).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+      expect(html, path).toContain(SANS_LINK);
+      // Text fonts are no longer self-hosted; only the code font stays.
+      expect(html, path).not.toMatch(/Inter Tight|Geist[,:]|'Geist'/);
+      if (path !== '/nothing-here') expect(html, path).toMatch(/<link rel="stylesheet" href="\/fonts\/fonts-[0-9a-f]+\.css">/);
+    }
+  });
+  test('the CSP lets Flisk Sans in: its stylesheet from flisk.si, its files from raw.githubusercontent.com', async () => {
+    for (const path of ['/', '/docs', '/podlytics', '/nothing-here']) {
+      const csp = (await handle(new Request(`https://fleet.test${path}`), {})).headers.get('content-security-policy');
+      expect(csp, path).toMatch(/style-src [^;]*https:\/\/flisk\.si/);
+      expect(csp, path).toMatch(/font-src [^;]*'self'[^;]*https:\/\/raw\.githubusercontent\.com/);
+      expect(csp, path).not.toMatch(/googleapis|gstatic/);
     }
     const src = await Bun.file(new URL('../src/index.js', import.meta.url)).text();
     expect(src).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
-    expect(src).toContain("font-src 'self'");
+  });
+  test('the old text font files are gone and every file the code-font CSS names exists', async () => {
+    const dir = new URL('../web/fonts/', import.meta.url);
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const files = readdirSync(dir);
+    expect(files.filter((f) => /^(intertight|geist-normal)/.test(f))).toEqual([]);
+    for (const css of files.filter((f) => f.endsWith('.css'))) {
+      const text = readFileSync(new URL(css, dir), 'utf8');
+      expect(text).not.toMatch(/Inter Tight|font-family: 'Geist'/);
+      for (const [, url] of text.matchAll(/url\(([^)]+)\)/g)) expect(files).toContain(url);
+    }
+  });
+  test('the privacy page says Flisk Sans loads from GitHub', async () => {
+    const html = await (await handle(new Request('https://fleet.test/privacy'), {})).text();
+    expect(html).toContain('Flisk Sans');
+    expect(html).toContain('raw.githubusercontent.com');
+    expect(html).toContain('GitHub receives your IP address');
   });
 });
