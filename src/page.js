@@ -1,5 +1,5 @@
 // Pages. Warm paper and ink in the spirit of particle.ai, with Flisk touches (dark product bar, green >_ mark,
-// status pill, copy box, green buttons) from flisk.sh and inference.flisk.si. Text is set in Flisk Sans (flisk.si); the code font is a self-hosted Google Font served from /fonts (no request to Google).
+// status pill, copy box, green buttons) from flisk.sh and inference.flisk.si. Text is set in Flisk Sans (flisk.si); the code font (JetBrains Mono) comes from the same stylesheet.
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -8,10 +8,10 @@ import { STR } from './strings.js';
 import { HI_KEY_TEXT, HI_STATUS } from './i18n-hi.js';
 import { headTags, HOME, ICON_TAGS, jsonLd, PAGE_PATH, PAGES, SKIP_CSS, SKIP_LINK } from './seo.js';
 
-// Flisk Sans (the text typeface, from flisk.si; its files come from raw.githubusercontent.com) plus the self-hosted code font.
-export const FLISK_SANS = '<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">';
-export const FONTS =
-  `${FLISK_SANS}\n<link rel="stylesheet" href="/fonts/fonts-fa597923.css">`;
+// One stylesheet from flisk.si declares Flisk Sans (the text typeface) and JetBrains Mono (the code font); the files come from raw.githubusercontent.com.
+// ?v=2 is the copy that has the code font; a browser may still hold the ?v=1 copy without it.
+export const FLISK_SANS = '<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=2">';
+export const FONTS = FLISK_SANS;
 
 const GRAIN =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.06'/%3E%3C/svg%3E\")";
