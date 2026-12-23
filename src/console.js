@@ -1,3 +1,4 @@
+// The header on these pages is FLISK_BAR (page.js), which loads https://flisk.si/assets/bar.js: no second tag here.
 // The cabinet: same layout as inference.flisk.si's console (sidebar, title with a beta tag, ruled tables), in black and white.
 import { CSS, esc, FONTS, FLISK_BAR, statusTag } from './page.js';
 import { logoSvg, providerTag } from './logos.js';
@@ -134,7 +135,7 @@ ${ICON_TAGS}
 <meta name="theme-color" content="#161614" media="(prefers-color-scheme: dark)">
 ${FONTS}
 <style>${CSS}${CABINET_CSS}</style>
-</head>
+<script src="https://flisk.si/assets/footer.js" defer></script></head>
 <body>${SKIP_LINK}${FLISK_BAR}<div class="cab">
 <aside class="side">
 <a class="logo" href="/">fleet</a>
