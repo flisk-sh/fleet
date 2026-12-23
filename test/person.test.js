@@ -158,6 +158,8 @@ test('only account gets in, with the right action, for one use, and at most 20 p
   await fill(env, 'alice', 42);
   const before = dump(env);
   expect((await handle(new Request(`${ORIGIN}/person-data`), env)).status).toBe(401);
+  const many = async () => (await handle(new Request(`${ORIGIN}/person-data?check=limit`), env)).json();
+  expect(await many()).toEqual({ service: 'fleet', many: false });
   for (const bad of [{ key: (await pair()).priv }, { iss: 'chat' }, { action: 'person_read' }, { why: 'cleanup' }]) expect((await ask('DELETE', bad)).status).toBe(401);
   expect((await ask('DELETE', { who: { login: 'alice' } })).status).toBe(403);
   expect((await ask('GET', { path: '/v1/pods', action: 'pod_list' })).status).toBe(401); // account opens nothing else
@@ -166,6 +168,7 @@ test('only account gets in, with the right action, for one use, and at most 20 p
   expect((await ask('DELETE', { token })).status).toBe(401);
   for (let i = 1; i < 20; i++) expect((await ask('DELETE', { who: { login: `u${i}`, githubId: 1000 + i } })).status).toBe(200);
   expect((await ask('DELETE')).status).toBe(429);
+  expect(await many()).toEqual({ service: 'fleet', many: true }); // what GEL asks, to tell the owner
   expect(dump(env)).toEqual(before);
 });
 
