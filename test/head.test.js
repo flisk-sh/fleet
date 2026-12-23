@@ -49,11 +49,10 @@ describe('Flisk Sans and no request to Google Fonts', () => {
     for (const [path, html] of pages) {
       expect(html, path).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
       expect(html, path).toContain(SANS_LINK);
-      // Text fonts and JetBrains Mono are no longer self-hosted; only /podlytics keeps its own Geist Mono.
+      // No font is self-hosted: text and code both come from the shared stylesheet.
       expect(html, path).not.toMatch(/fonts-fa597923|jetbrainsmono/);
-      expect(html, path).not.toMatch(/Inter Tight|Geist[,:]|'Geist'/);
-      if (path === '/podlytics') expect(html, path).toMatch(/<link rel="stylesheet" href="\/fonts\/fonts-[0-9a-f]+\.css">/);
-      else expect(html, path).not.toContain('href="/fonts/');
+      expect(html, path).not.toMatch(/Inter Tight|Geist/);
+      expect(html, path).not.toContain('href="/fonts/');
     }
   });
   test('the CSP lets Flisk Sans in: its stylesheet from flisk.si, its files from raw.githubusercontent.com', async () => {
@@ -66,16 +65,10 @@ describe('Flisk Sans and no request to Google Fonts', () => {
     const src = await Bun.file(new URL('../src/index.js', import.meta.url)).text();
     expect(src).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
   });
-  test('the old text font files are gone and every file the code-font CSS names exists', async () => {
+  test('no font file is left in this repo', async () => {
+    const { existsSync, readdirSync } = await import('node:fs');
     const dir = new URL('../web/fonts/', import.meta.url);
-    const { readdirSync, readFileSync } = await import('node:fs');
-    const files = readdirSync(dir);
-    expect(files.filter((f) => /^(intertight|geist-normal|jetbrains)/i.test(f))).toEqual([]);
-    for (const css of files.filter((f) => f.endsWith('.css'))) {
-      const text = readFileSync(new URL(css, dir), 'utf8');
-      expect(text).not.toMatch(/Inter Tight|font-family: 'Geist'/);
-      for (const [, url] of text.matchAll(/url\(([^)]+)\)/g)) expect(files).toContain(url);
-    }
+    expect(existsSync(dir) ? readdirSync(dir) : []).toEqual([]);
   });
 });
 

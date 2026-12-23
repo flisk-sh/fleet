@@ -6,8 +6,6 @@ import { esc, FLISK_BAR, FLISK_SANS } from './page.js';
 import { headTags, PAGES, SKIP_CSS, SKIP_LINK } from './seo.js';
 import { REFERENCE, REFERENCE_TIERS, scenarios } from './reference.js';
 
-const PL_FONTS =
-  `${FLISK_SANS}\n<link rel="stylesheet" href="/fonts/fonts-5749891c.css">`;
 
 export const PL_SIZES = [
   { cpu: 1, ram: 1 },
@@ -553,7 +551,7 @@ function client(D, SIZES) {
 }
 
 const CSS = `
-:root{--bg:#0b0b0d;--panel:#101013;--line:#222228;--ink:#ececf1;--dim:#a3a3ae;--faint:#6f6f7a;--green:#3ddc84;--mono:'Geist Mono',ui-monospace,Menlo,monospace;--sans:'Flisk Sans',system-ui,-apple-system,'Segoe UI',sans-serif}
+:root{--bg:#0b0b0d;--panel:#101013;--line:#222228;--ink:#ececf1;--dim:#a3a3ae;--faint:#6f6f7a;--green:#3ddc84;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;--sans:'Flisk Sans',system-ui,-apple-system,'Segoe UI',sans-serif}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;overflow-x:clip}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);font-feature-settings:'tnum';-webkit-font-smoothing:antialiased}
@@ -665,7 +663,7 @@ export function podlyticsPage(data) {
 <meta name="description" content="${esc(PAGES['/podlytics'].description)}">
 ${headTags({ path: '/podlytics' })}
 <meta name="theme-color" content="#0b0b0d">
-${PL_FONTS}
+${FLISK_SANS}
 <style>${CSS}${SKIP_CSS}</style>
 </head>
 <body>
