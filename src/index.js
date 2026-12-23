@@ -22,7 +22,7 @@ import { assetResponse, llmsTxt, robotsTxt, securityTxt, sitemapXml } from './se
 import { acceptVary, markdownNotFound, wantsMarkdown } from './negotiate.js';
 import { homeMarkdown } from './home-md.js';
 import { openapiJson } from './openapi.js';
-import { aboutPage, contactPage, developersPage, privacyPage } from './trust.js';
+import { developersPage } from './trust.js';
 import { DEMO_PROVIDERS, demoPage, demoRun } from './demo.js';
 import { fieldsOf, joinFields } from './providers/fields.js';
 import { fliskSession } from './flisk-session.js';
@@ -240,9 +240,8 @@ async function handleCore(request, env = {}, opts = {}) {
   if (request.method === 'GET' && path === '/llms.txt') return new Response(llmsTxt(), { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' } });
   if (request.method === 'GET' && /^\/(icon\.svg|favicon\.ico|apple-touch-icon\.png|icon-512\.png|og\.png)$/.test(path)) return assetResponse(path.slice(1));
   if (request.method === 'GET' && path === '/openapi.json') return new Response(openapiJson, { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' } });
-  if (request.method === 'GET' && path === '/about') return html(aboutPage(), 200, { 'cache-control': 'public, max-age=300' });
-  if (request.method === 'GET' && path === '/contact') return html(contactPage(), 200, { 'cache-control': 'public, max-age=300' });
-  if (request.method === 'GET' && path === '/privacy') return html(privacyPage(), 200, { 'cache-control': 'public, max-age=300' });
+  // About, contact and privacy are one page each for every Flisk site (flisk-sh/gel ADR 0023).
+  if (request.method === 'GET' && ['/about', '/contact', '/privacy'].includes(path)) return Response.redirect(`https://flisk.si${path}/`, 301);
   if (request.method === 'GET' && path === '/developers') return html(developersPage(), 200, { 'cache-control': 'public, max-age=300' });
   if (request.method === 'GET' && path === '/docs') return html(docsPage(origin, (t, b) => shell(t, b, DOCS_CSS, { path: '/docs' })), 200, { 'cache-control': 'public, max-age=300' });
   if (request.method === 'GET' && path === '/pricing') return html(pricingPage(origin, providers, (t, b) => shell(t, b, PRICING_CSS, { path: '/pricing' })), 200, { 'cache-control': 'public, max-age=300' });

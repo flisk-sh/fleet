@@ -51,18 +51,6 @@ export const PAGES = {
     title: 'podlytics: sandbox providers compared',
     description: 'Price, start time and success rate of agent sandbox providers, from list prices and fleet\'s own measured calls.',
   },
-  '/about': {
-    title: 'About fleet: one API for every agent pod',
-    description: 'Fleet is an open-source, MIT-licensed Cloudflare Worker that gives an agent one HTTP and MCP API for Linux sandbox pods across providers. You bring your own provider accounts.',
-  },
-  '/contact': {
-    title: 'Contact fleet',
-    description: 'Contact the fleet team: email hello@flisk.sh, open a GitHub issue for bugs and questions, or report a vulnerability through GitHub security advisories.',
-  },
-  '/privacy': {
-    title: 'Privacy · fleet',
-    description: 'What fleet stores: fleet keys as SHA-256 hashes, connected provider keys encrypted, pod facts and usage history in Cloudflare D1, and signed session cookies.',
-  },
   '/developers': {
     title: 'Developers · fleet',
     description: 'The fleet developer portal: API docs, SKILL.md, the OpenAPI document, the Console, the demo sandbox and support for building agents on fleet.',
@@ -133,7 +121,7 @@ export const jsonLd = (lang = 'en') =>
       name: 'Flisk',
       url: 'https://flisk.si',
       sameAs: ['https://github.com/flisk-sh'],
-      contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: 'hello@flisk.sh', url: SITE + '/contact' },
+      contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: 'hello@flisk.sh', url: 'https://flisk.si/contact/' },
       address: { '@type': 'PostalAddress', addressCountry: 'SI' },
       knowsAbout: ['agent sandboxes', 'MCP servers', 'AI coding agents', 'sandbox providers'],
     },
