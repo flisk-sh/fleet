@@ -89,7 +89,7 @@ export function privacyPage() {
 </section>
 <section class="sec">
 <h2>Pods and usage</h2>
-<p>For the Console, fleet stores pod facts in Cloudflare D1: provider, size, price, start and stop times, and which providers failed first. The pod id is cut at the first tilde, so a provider access token is never stored. A usage log keeps one row per pod call: pod id, time, status, duration and, for a run, the first 200 characters of the command and its exit code, and for a file call the path. Environment variables sent with a command are not recorded, so keep secrets there.</p>
+<p>For the Console, fleet stores pod facts in Cloudflare D1: provider, size, price, start and stop times, and which providers failed first. The pod id is cut at the first tilde, so a provider access token is never stored. A usage log keeps one row per pod call: pod id, time, status, duration and, for a run, the first 200 characters of the command and its exit code, and for a file call the path. What looks like a secret in a command is hidden before the row is stored, but that cannot catch every one. Environment variables sent with a command are not recorded, so keep secrets there.</p>
 <p>Each time an MCP tool is called, fleet adds one to a total for that tool, kept in Cloudflare Durable Object storage. It stores the tool's name and the number, and nothing about the call: no login, key, IP address, arguments or result. The total is public at <a href="/api/count">/api/count</a>.</p>
 </section>
 <section class="sec">

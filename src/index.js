@@ -26,6 +26,7 @@ import { aboutPage, contactPage, developersPage, privacyPage } from './trust.js'
 import { DEMO_PROVIDERS, demoPage, demoRun } from './demo.js';
 import { fieldsOf, joinFields } from './providers/fields.js';
 import { fliskSession } from './flisk-session.js';
+import { cleanLater } from './clean-calls.js';
 import { fillLater, noteLogin, ownsName, recordSignIn } from './people.js';
 import { withSecurityHeaders } from './security-headers.js';
 
@@ -534,6 +535,7 @@ export default {
   fetch: async (request, env, ectx) => {
     const waitUntil = ectx?.waitUntil ? (p) => ectx.waitUntil(p) : null;
     fillLater(env, waitUntil);
+    cleanLater(env, waitUntil);
     return withSecurityHeaders(await handle(request, env, { waitUntil }).catch((e) => (console.error('fleet failed:', e), json(500, { error: 'fleet failed' }))));
   },
 };

@@ -1,5 +1,6 @@
 // What fleet remembers, in D1 (see schema.sql). Never a provider key, never a provider's access token.
 // Free plan: 100,000 rows written and 5 million rows read a day, so every write here is one row and every read uses an index.
+import { hideSecrets } from './redact.js';
 import { sha256, newFleetKey } from './auth.js';
 import { PODS_PER_DAY } from './limit.js';
 import { open, seal } from './vault.js';
@@ -180,10 +181,10 @@ export function summarize(pods, now = new Date()) {
 
 // ---- usage log
 export async function logCall(env, login, c) {
-  const base = [login, nowIso(), c.kind, c.provider ?? null, c.id ? podRef(c.id) : null, c.status, Math.round(c.ms), c.error ? clip(c.error) : null];
+  const base = [login, nowIso(), c.kind, c.provider ?? null, c.id ? podRef(c.id) : null, c.status, Math.round(c.ms), c.error ? clip(hideSecrets(c.error)) : null];
   try {
     await env.DB.prepare('INSERT INTO fleet_calls (login, at, kind, provider, ref, status, ms, error, detail, exit_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(...base, c.detail ? String(c.detail).slice(0, DETAIL_MAX) : null, Number.isInteger(c.exitCode) ? c.exitCode : null)
+      .bind(...base, c.detail ? hideSecrets(c.detail).slice(0, DETAIL_MAX) : null, Number.isInteger(c.exitCode) ? c.exitCode : null)
       .run();
   } catch {
     // A database made before detail and exit_code existed: keep the usage log working without them.
