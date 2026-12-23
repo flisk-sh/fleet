@@ -82,3 +82,17 @@ describe('Flisk Sans and no request to Google Fonts', () => {
     expect(html).toContain('GitHub receives your IP address');
   });
 });
+
+test('/podlytics ignores a cached copy made before Flisk Sans (the cache key is bumped with the HTML)', async () => {
+  const stale = new Response('<link rel="stylesheet" href="/fonts/fonts-d74486ef.css">', { headers: { 'content-type': 'text/html' } });
+  const keys = [];
+  const real = globalThis.caches;
+  globalThis.caches = { default: { match: async (req) => { keys.push(req.url); return req.url.includes('rev=provider-logo-assets') ? stale : null; }, put: async () => {} } };
+  try {
+    const html = await (await handle(new Request('https://fleet.test/podlytics'), {})).text();
+    expect(keys[0]).toContain('rev=flisk-sans');
+    expect(html).toContain(SANS_LINK);
+  } finally {
+    globalThis.caches = real;
+  }
+});
