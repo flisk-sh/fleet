@@ -119,6 +119,14 @@ describe('cabinet', () => {
       expect(await r.text()).toContain(text);
     }
   });
+  test('the console loads Flisk Sans and its CSP allows it', async () => {
+    const { page } = await setup();
+    const r = await page('GET', '/console');
+    expect(await r.text()).toContain('<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">');
+    const csp = r.headers.get('content-security-policy');
+    expect(csp).toMatch(/style-src [^;]*https:\/\/flisk\.si/);
+    expect(csp).toMatch(/font-src [^;]*https:\/\/raw\.githubusercontent\.com/);
+  });
   test('create a second key: both work, the new one is shown once', async () => {
     const { env, key, page, req } = await setup();
     const r = await page('POST', '/console/keys', { name: 'laptop' });

@@ -46,7 +46,7 @@ describe('fleet dark mode', () => {
     expect(vars['--paper']).toBe('#f7f5e4');
     expect(vars['--card']).toBe('#fffef6');
     expect(vars['--ink']).toBe('#171715');
-    expect(vars['--dim']).toBe('#6b6a5f');
+    expect(vars['--dim']).toBe('#57564c'); // darker than before: Flisk Sans 400 draws a light cut
     expect(vars['--green']).toBe('#16a34a');
     expect(vars['--glow']).toBe('#22c55e');
     expect(vars['--night']).toBe('#0a0a0e');

@@ -2,12 +2,12 @@
 // Prices come from the provider adapters (each provider's own price page). Speed and success come from fleet's own
 // usage log (the calls table), summed over every account for the last 30 days. No login or pod id leaves the server.
 import { logoSvg } from './logos.js';
-import { esc, FLISK_BAR } from './page.js';
+import { esc, FLISK_BAR, FLISK_SANS } from './page.js';
 import { headTags, PAGES, SKIP_CSS, SKIP_LINK } from './seo.js';
 import { REFERENCE, REFERENCE_TIERS, scenarios } from './reference.js';
 
 const PL_FONTS =
-  '<link rel="stylesheet" href="/fonts/fonts-d74486ef.css">';
+  `${FLISK_SANS}\n<link rel="stylesheet" href="/fonts/fonts-5749891c.css">`;
 
 export const PL_SIZES = [
   { cpu: 1, ram: 1 },
@@ -553,10 +553,10 @@ function client(D, SIZES) {
 }
 
 const CSS = `
-:root{--bg:#0b0b0d;--panel:#101013;--line:#222228;--ink:#ececf1;--dim:#8a8a96;--faint:#55555f;--green:#3ddc84;--mono:'Geist Mono',ui-monospace,Menlo,monospace;--sans:Geist,system-ui,-apple-system,'Segoe UI',sans-serif}
+:root{--bg:#0b0b0d;--panel:#101013;--line:#222228;--ink:#ececf1;--dim:#a3a3ae;--faint:#6f6f7a;--green:#3ddc84;--mono:'Geist Mono',ui-monospace,Menlo,monospace;--sans:'Flisk Sans',system-ui,-apple-system,'Segoe UI',sans-serif}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;overflow-x:clip}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);font-feature-settings:'ss01','tnum';-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);font-feature-settings:'tnum';-webkit-font-smoothing:antialiased}
 a{color:inherit}
 .hd{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:22px;height:56px;padding:0 22px;border-bottom:1px solid var(--line);background:rgba(11,11,13,.92);backdrop-filter:blur(8px)}
 .brand{display:flex;align-items:center;gap:9px;text-decoration:none;font:700 21px/1 var(--sans);letter-spacing:-.04em;white-space:nowrap}
@@ -579,7 +579,7 @@ a{color:inherit}
 main{min-width:0;border-right:1px solid var(--line)}
 .chart{padding:22px 26px 26px;border-bottom:1px solid var(--line);scroll-margin-top:64px}
 .ch{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
-.ch h2{margin:0;font:600 17px/1.2 var(--sans)}
+.ch h2{margin:0;font:450 17px/1.2 var(--sans);letter-spacing:-.016em}
 .ch p{margin:2px 0 0;color:var(--dim);font-size:13px}
 .seg{display:flex;gap:2px;font-size:12.5px}
 .seg button{background:none;border:0;border-bottom:1.5px solid transparent;color:var(--dim);padding:4px 7px;cursor:pointer;font:inherit}
@@ -613,7 +613,7 @@ table.iso{width:100%;border-collapse:collapse;font-size:13px}.iso th{text-align:
 .cc.none{color:var(--faint);font:12px/32px var(--mono);padding-right:10px;text-align:right}
 aside{position:sticky;top:56px;align-self:start;max-height:calc(100vh - 56px);overflow:auto;padding:18px 18px 24px}
 .ah{display:flex;justify-content:space-between;align-items:center}
-.ah h3{margin:0;font:600 16px/1 var(--sans)}.ah h3 small{color:var(--dim);font-weight:400;margin-left:6px;font-size:13px}
+.ah h3{margin:0;font:450 16px/1 var(--sans);letter-spacing:-.016em}.ah h3 small{color:var(--dim);font-weight:400;margin-left:6px;font-size:13px}
 .find{display:flex;align-items:center;gap:8px;border:1px solid var(--line);margin:14px 0 18px;padding:0 10px}
 .find input{flex:1;min-width:0;background:none;border:0;color:var(--ink);font:13px var(--sans);padding:9px 0;outline:none}
 .find kbd{color:var(--faint);font:11px var(--mono)}

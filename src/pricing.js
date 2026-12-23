@@ -111,7 +111,7 @@ input[type=range]{width:100%;accent-color:var(--green)}
 .seg button.on{background:var(--ink);color:var(--paper)}
 .out{border:1px solid var(--ink);background:var(--card);padding:24px}
 .big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-.big b{font:600 clamp(56px,7vw,96px)/1 var(--head);letter-spacing:-.04em}
+.big b{font:450 clamp(56px,7vw,96px)/1 var(--head);letter-spacing:-.016em}
 .big span{font-size:18px}
 .bars{margin-top:22px;border-top:1px solid var(--ink)}
 .brow .bn{display:flex;align-items:center;gap:8px;min-width:0}.brow .bn .plogo{flex-shrink:0}.brow.blk .bb i{background:none;border-right:2px dashed var(--ink)}.brow.blk{color:var(--dim)}
