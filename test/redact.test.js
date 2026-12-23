@@ -62,6 +62,6 @@ describe('the old rows', () => {
     env.DB.raw.exec('DELETE FROM fleet_cleanups');
     expect(await cleanCalls(env)).toBe(true);
     env.DB.raw.exec('DROP TABLE fleet_cleanups');
-    expect(cleanCalls(env)).rejects.toThrow('no such table');
+    await expect(cleanCalls(env)).rejects.toThrow('no such table');
   });
 });

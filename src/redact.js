@@ -23,7 +23,11 @@ const looksRandom = (s) => /[a-z]/.test(s) && /[A-Z]/.test(s) && /\d/.test(s) &&
 
 export function hideSecrets(text) {
   let out = String(text);
-  if (out.length > READ) out = out.slice(0, READ).replace(/\S+$/, ''); // the last word may be half a secret
+  if (out.length > READ) {
+    let end = READ; // the last word may be half a secret
+    while (end > 0 && !/\s/.test(out[end - 1])) end--;
+    out = out.slice(0, end);
+  }
   for (const [form, keep] of RULES) out = out.replace(form, `${keep}${HIDDEN}`);
   return out.replace(LONG, (s) => (looksRandom(s) ? HIDDEN : s));
 }
