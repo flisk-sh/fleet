@@ -156,13 +156,18 @@ describe('OpenAPI document', () => {
 });
 
 describe('trust and developer pages', () => {
-  for (const path of ['/about', '/contact', '/privacy', '/developers']) {
-    test(`${path} renders at least 500 characters of visible text`, async () => {
+  test('/developers renders at least 500 characters of visible text', async () => {
+    const res = await get('/developers');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toMatch(/^text\/html/);
+    expect(visible(await res.text()).length).toBeGreaterThanOrEqual(500);
+  });
+
+  for (const path of ['/about', '/contact', '/privacy']) {
+    test(`${path} goes to the shared page on flisk.si`, async () => {
       const res = await get(path);
-      expect(res.status).toBe(200);
-      expect(res.headers.get('content-type')).toMatch(/^text\/html/);
-      const text = visible(await res.text());
-      expect(text.length, `${path} visible text`).toBeGreaterThanOrEqual(500);
+      expect(res.status).toBe(301);
+      expect(res.headers.get('location')).toBe(`https://flisk.si${path}/`);
     });
   }
 
@@ -199,7 +204,7 @@ describe('discovery metadata', () => {
 
   test('the new pages are in the sitemap and the footer links Developers', async () => {
     const sitemap = await get('/sitemap.xml').then((r) => r.text());
-    for (const path of ['/about', '/contact', '/privacy', '/developers']) expect(sitemap).toContain(`<loc>https://fleet.flisk.si${path}</loc>`);
+    expect(sitemap).toContain('<loc>https://fleet.flisk.si/developers</loc>');
     const html = await get('/docs').then((r) => r.text());
     expect(html).toContain('<a href="/developers">Developers</a>');
   });

@@ -45,7 +45,7 @@ const SANS_LINK = '<link rel="stylesheet" href="https://flisk.si/assets/fonts/fl
 describe('Flisk Sans and no request to Google Fonts', () => {
   test('every page kind links Flisk Sans (which also carries JetBrains Mono) and names no Google host', async () => {
     const pages = [];
-    for (const path of ['/', '/docs', '/pricing', '/privacy', '/demo', '/podlytics', '/nothing-here']) pages.push([path, await (await handle(new Request(`https://fleet.test${path}`), {})).text()]);
+    for (const path of ['/', '/docs', '/pricing', '/developers', '/demo', '/podlytics', '/nothing-here']) pages.push([path, await (await handle(new Request(`https://fleet.test${path}`), {})).text()]);
     for (const [path, html] of pages) {
       expect(html, path).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
       expect(html, path).toContain(SANS_LINK);
@@ -76,12 +76,6 @@ describe('Flisk Sans and no request to Google Fonts', () => {
       expect(text).not.toMatch(/Inter Tight|font-family: 'Geist'/);
       for (const [, url] of text.matchAll(/url\(([^)]+)\)/g)) expect(files).toContain(url);
     }
-  });
-  test('the privacy page says Flisk Sans loads from GitHub', async () => {
-    const html = await (await handle(new Request('https://fleet.test/privacy'), {})).text();
-    expect(html).toContain('Flisk Sans');
-    expect(html).toContain('raw.githubusercontent.com');
-    expect(html).toContain('GitHub receives your IP address');
   });
 });
 
