@@ -29,6 +29,6 @@ export function logoSvg(id, label = id, px = 34) {
     return `<img class="plogo" src="${esc(src)}" width="${px}" height="${px}" alt="${alt}" style="${bg}border-radius:8px;object-fit:contain;padding:${TILE[id] ? 4 : 0}px">`;
   }
   return (
-    `<span class="plogo" role="img" aria-label="${alt}" style="display:inline-grid;place-items:center;width:${px}px;height:${px}px;border-radius:8px;background:#e7e5df;color:#0b0b0d;font:600 ${Math.round(px * 0.38)}px/1 ui-monospace,monospace">${esc(initials(label))}</span>`
+    `<span class="plogo" role="img" aria-label="${alt}" style="display:inline-grid;place-items:center;width:${px}px;height:${px}px;border-radius:8px;background:#e7e5df;color:#0b0b0d;font:600 ${Math.round(px * 0.38)}px/1 JetBrains Mono,ui-monospace,monospace">${esc(initials(label))}</span>`
   );
 }
