@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { handle } from '../src/index.js';
 import { actionOf, CALLERS } from '../src/service-callers.js';
 import { signServiceJwt } from '../src/service-jwt.js';
+import { connectProvider } from '../src/store.js';
 import { fakeD1 } from './d1.js';
 
 const SCHEMA = readFileSync(new URL('../schema.sql', import.meta.url), 'utf8');
@@ -40,16 +41,18 @@ describe('service JWTs on fleet', () => {
     expect((await go(e, 'ship', 'pod_stop', 'DELETE', `/v1/pods/${id}`, undefined, { why: 'cleanup' })).status).toBe(200);
   });
 
-  test("bot's computers use its own Daytona key, and nobody else gets it", async () => {
+  test("bot's computers use its owner's Daytona key, and nobody else gets it", async () => {
     const used = [];
     const daytona = { ...providers.fake, keyHeader: 'X-Daytona-Key', create: async (key) => (used.push(key), { id: `p${++created}` }) };
-    const e = { ...env(), BOT_KEY_DAYTONA: 'bot-daytona-key' };
+    const e = { ...env(), BOT_OWNER: 'owner' };
+    await connectProvider(e, 'owner', 'daytona', 'owner-daytona-key');
+    await connectProvider(e, 'owner', 'e2b', 'owner-e2b-key');
     const start = async (iss, login) =>
-      handle(new Request(`${ORIGIN}/v1/pods`, { method: 'POST', headers: { authorization: `Bearer ${await sign(iss, 'pod_create', { login })}` }, body: '{}' }), e, { providers: { daytona } });
+      handle(new Request(`${ORIGIN}/v1/pods`, { method: 'POST', headers: { authorization: `Bearer ${await sign(iss, 'pod_create', { login })}` }, body: '{}' }), e, { providers: { daytona, e2b: { ...daytona, keyHeader: 'X-E2B-Key', price: () => 0.001 } } });
     expect((await start('bot', 'flisk-bot')).status).toBe(201);
     expect((await start('ship', 'flisk-bot')).status).toBe(400);
     expect((await start('ship', 'octo')).status).toBe(400);
-    expect(used).toEqual(['bot-daytona-key']);
+    expect(used).toEqual(['owner-daytona-key']);
   });
 
   test('a copied token cannot start a second computer', async () => {

@@ -4,6 +4,8 @@
 // The public keys are Worker secrets that flisk-sh/secrets sets (FS1_PUB_<CALLER>_<time>). A caller without one is refused.
 import { ownsName } from './people.js';
 import { CALLERS as PERSON_CALLERS } from './person-data.js';
+import { connectedKeys } from './store.js';
+import { vaultReady } from './vault.js';
 import { callersWithKeys, ServiceJwtError, serviceJwtOf, verifyServiceJwt } from './service-jwt.js';
 
 const POD = ['pod_create', 'pod_run', 'pod_write_file', 'pod_read_file', 'pod_stop'];
@@ -37,9 +39,13 @@ export const actionOf = (method, path) => ROUTES.find(([m, re]) => m === method 
 // flisk-sh/secrets tests a new service key at this path (its ADR 0033).
 export const CHECK_PATH = '/fs1/check';
 
-// bot has no person to connect a provider: its Daytona key is the Worker secret BOT_KEY_DAYTONA, set from a GitHub secret by
-// .github/workflows/bot-provider.yml. Only a call bot itself signed gets it, so signing in as "flisk-bot" does not.
-export const ownKeys = (env, service) => (service === 'bot' && env.BOT_KEY_DAYTONA ? { daytona: env.BOT_KEY_DAYTONA } : {});
+// bot has no person to connect a provider, so its computers run on the Daytona account its owner (BOT_OWNER) connected in the
+// Console. Only a call bot itself signed gets that key, so signing in as "flisk-bot" does not, and no other provider is shared.
+export async function ownKeys(env, service) {
+  if (service !== 'bot' || !env.BOT_OWNER || !vaultReady(env)) return {};
+  const { daytona } = await connectedKeys(env, env.BOT_OWNER).catch(() => ({}));
+  return daytona ? { daytona } : {};
+}
 
 export const callersOf = (env) => callersWithKeys(CALLERS, env);
 // Everyone with a key here. account opens /person-data and nothing else (person.js).
