@@ -1,3 +1,4 @@
+// gel:no-site-chrome a consent screen runs no scripts
 // The one page where a person lets an agent in (docs/adr/agent-access.md). It stands alone on purpose: no script, no shared bar.
 import { esc } from './page.js';
 
