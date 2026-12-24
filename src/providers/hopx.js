@@ -23,7 +23,7 @@ export default {
   keyHeader: 'X-Hopx-Key',
   maxRunSeconds: 600,
   help: 'https://github.com/flisk-sh/fleet/issues/4',
-  blocked: { kind: 'down', note: 'Hopx\'s API has answered every request with error 526 (invalid certificate) since 2026-11-12, so nobody can sign in or test it right now.' },
+  blocked: { kind: 'down', note: 'Hopx\'s API answered every request with error 526 (invalid certificate) from 2026-11-12, and by 2026-12-24 its API and sign-in addresses were gone, so nobody can sign in or test it right now.' },
   priceSource: 'https://hopx.ai/pricing',
   note: 'Firecracker microVMs, billed per second.',
   price: (size) => (size.cpu > 64 ? null : Math.round((size.cpu * CPU_HOUR + size.ram * GIB_HOUR) * 1000) / 1000),
@@ -41,8 +41,8 @@ export default {
     startsPerDay: null,
     badges: ['$200 credit', 'No card', 'No time limit'],
     source: 'https://hopx.ai/pricing',
-    signup: 'https://console.hopx.dev',
-    keyPage: 'https://console.hopx.dev',
+    signup: 'https://hopx.ai',
+    keyPage: 'https://hopx.ai',
   },
 
   async create(key, size, { fetchImpl = fetch, wait = sleep } = {}) {
