@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { handle } from '../src/index.js';
-import { LIMITS } from '../src/grants.js';
+import { LIMITS, readLink } from '../src/grants.js';
 import { PROVIDERS } from '../src/providers/index.js';
 import { hideSecrets } from '../src/redact.js';
 import { accessForKey, connectProvider, createKey, setLimits } from '../src/store.js';
@@ -96,6 +96,16 @@ describe('the link', () => {
     const a = await approved(w, { ask: { name: 'x', for: 'alice' }, login: 'mallory', id: 9 });
     expect(await a.page.text()).toContain('This link is for alice');
     expect(a.got.body.code).toBe('authorization_pending');
+  });
+  test('a link for one person waits a day for them, an open one 10 minutes', async () => {
+    const w = world();
+    const named = (await w.api('POST', '/v1/link', { body: { for: 'octo' } })).body, open = (await w.api('POST', '/v1/link', { body: {} })).body;
+    expect([named.expires_in, open.expires_in]).toEqual([86400, 600]);
+    const after = (link, s) => readLink(w.env, rOf(link), Date.now() + s * 1000);
+    expect(await after(named, 86340)).toMatchObject({ only: 'octo' });
+    expect(await after(named, 86460)).toBeNull();
+    expect(await after(open, 540)).toMatchObject({ only: null });
+    expect(await after(open, 660)).toBeNull();
   });
   test('without a session, or from another site, nothing is approved', async () => {
     const w = world();

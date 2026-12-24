@@ -17,7 +17,8 @@ export const LIMITS = {
   startsPerDay: 200, // tries that a provider refused count too: each is a row in a shared database
   keyMin: 60, maxKeyMin: 1440, liveKeys: 10, keysPerDay: 50, liveGrants: 5, perMinute: 60, linksPerMinute: 10,
 };
-const LINK_SECONDS = 600;
+const LINK_SECONDS = 600; // anybody who sees the link can approve it, so it ends soon
+const NAMED_LINK_SECONDS = 86400; // only the person it is `for` can approve it, so it may wait until they are back at a screen
 const COLLECT_SECONDS = 300; // after the link has ended, for a person who pressed Approve in the last second
 const NAME = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}$/;
 const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
@@ -58,14 +59,15 @@ export async function startLink(env, request, body, { origin, now = Date.now() }
   const days = whole(body?.days, LIMITS.days, LIMITS.maxDays);
   const usdDay = whole(body?.usd_per_day, LIMITS.usdDay, LIMITS.maxUsdDay);
   if (!days || !usdDay) return bad(400, 'bad_limits', `days: 1 to ${LIMITS.maxDays}; usd_per_day: 1 to ${LIMITS.maxUsdDay}, whole numbers`);
+  const seconds = only ? NAMED_LINK_SECONDS : LINK_SECONDS;
   const s = secret('fld');
   const h = await sha256(s);
   const place = [request.cf?.city, request.cf?.country].filter(Boolean).join(', ').slice(0, 40);
   const r = await new SignJWT({ h, n: name, d: days, u: usdDay, ...(only && { f: only }), ...(place && { c: place }) })
-    .setProtectedHeader({ alg: 'HS256', typ: 'fleet-link' }).setIssuedAt(Math.floor(now / 1000)).setExpirationTime(Math.floor(now / 1000) + LINK_SECONDS).sign(await linkKey(env));
+    .setProtectedHeader({ alg: 'HS256', typ: 'fleet-link' }).setIssuedAt(Math.floor(now / 1000)).setExpirationTime(Math.floor(now / 1000) + seconds).sign(await linkKey(env));
   const link = `${origin}/console?section=link&r=${r}`;
   return { status: 200, body: {
-    device_code: `${s}.${r}`, user_code: codeOf(h), verification_uri: `${origin}/console`, verification_uri_complete: link, interval: 10, expires_in: LINK_SECONDS,
+    device_code: `${s}.${r}`, user_code: codeOf(h), verification_uri: `${origin}/console`, verification_uri_complete: link, interval: 10, expires_in: seconds,
     next: `Show the person this link and the code ${codeOf(h)}. Then call POST ${origin}/v1/link/token with {"device_code": "..."} every 10 seconds. Keep device_code to yourself.`,
   } };
 }
