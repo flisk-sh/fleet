@@ -513,7 +513,7 @@ async function handleCore(request, env = {}, opts = {}) {
     res.headers.set('retry-after', String(rate.reset));
     return res;
   }
-  const keys = { ...ownKeys(env, access.service), ...(await keysFor(request, env, login, providers)) };
+  const keys = { ...(await ownKeys(env, access.service)), ...(await keysFor(request, env, login, providers)) };
   // GEL's own checks (user agent "gel-...") are not someone using a tool.
   const counts = env.COUNTER && waitUntil && !request.headers.get('user-agent')?.startsWith('gel-');
   const ctx = { ...podCtx(env, login, fetchImpl, waitUntil), scope: access.scope, onCall: counts ? (tool) => waitUntil(addCall(env.COUNTER, tool)) : undefined };
