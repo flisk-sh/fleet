@@ -10,8 +10,13 @@ const ENVD_PORT = '49983';
 // The pod id must carry what run() needs later, because fleet stores nothing: sandbox id, envd token, domain, and "w" when
 // the sandbox pauses instead of dying and a visit to its URL wakes it (a public pod).
 const pack = (sandboxID, token, domain, wakes = false) => [sandboxID, token || '', domain || ''].join('~') + (wakes ? '~w' : '');
+// e2b.dev is E2B's own second domain; a provider built on e2bLike has only its own.
+const HOSTS = { 'e2b.app': ['e2b.app', 'e2b.dev'] };
 const unpack = (id, fallbackDomain = 'e2b.app') => {
   const [sandboxID, token, domain, wakes] = String(id).split('~');
+  // The id comes from the caller: it may name a part of the provider's own domain and no other host.
+  const own = (HOSTS[fallbackDomain] || [fallbackDomain]).some((h) => domain === h || domain?.endsWith(`.${h}`));
+  if (domain && !(own && /^[a-z0-9.-]+$/i.test(domain))) throw new Error('this pod id names a host that is not the provider\'s');
   return { sandboxID, token: token || '', domain: domain || fallbackDomain, wakes: wakes === 'w' };
 };
 // A public pod: its URLs answer without E2B's traffic token (projects made since 2026-10-30 are private by default), and at

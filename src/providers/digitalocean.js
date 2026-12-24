@@ -67,6 +67,7 @@ export function unpackDroplet(id) {
   if (!droplet || !ip || !token || !pod) throw new Error('not a DigitalOcean pod id');
   return { droplet, ip, token, pod };
 }
+const publicIp = (d) => d?.networks?.v4?.find((n) => n.type === 'public')?.ip_address || null;
 const fleetd = (ip, token) => ({ base: `http://${ip}`, headers: { authorization: `Bearer ${token}` } });
 
 export default {
@@ -118,7 +119,7 @@ export default {
         await wait(5000);
         const d = (await call(fetchImpl, `${API}/droplets/${droplet}`, { headers: auth(key) }))?.droplet;
         if (d?.status === 'archive' || d?.status === 'off') throw new Error(`droplet is ${d.status}`);
-        ip = d?.status === 'active' ? d.networks?.v4?.find((n) => n.type === 'public')?.ip_address || null : null;
+        ip = d?.status === 'active' ? publicIp(d) : null;
       }
       if (!ip) throw new Error('the droplet did not get a public address in time');
       const { base, headers } = fleetd(ip, token);
@@ -143,7 +144,10 @@ export default {
   },
 
   async run(key, id, command, { fetchImpl = fetch } = {}) {
-    const { ip, token, pod } = unpackDroplet(id);
+    const { droplet, token, pod } = unpackDroplet(id);
+    // The address is asked from DigitalOcean, not read from the pod id, which comes from the caller.
+    const ip = publicIp((await call(fetchImpl, `${API}/droplets/${encodeURIComponent(droplet)}`, { headers: auth(parseKey(key).token) }))?.droplet);
+    if (!ip) throw new Error('the droplet has no public address');
     const { base, headers } = fleetd(ip, token);
     const r = await call(fetchImpl, `${base}/pods/${encodeURIComponent(pod)}/exec`, { method: 'POST', headers, body: { command, timeout: 600 } });
     return { stdout: r?.stdout ?? '', stderr: r?.stderr ?? '', exitCode: r?.exitCode ?? null };

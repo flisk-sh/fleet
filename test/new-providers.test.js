@@ -83,12 +83,13 @@ describe('hopx', () => {
     expect(f.calls[0].headers.authorization).toBe('Bearer hk');
   });
   test('run goes to the sandbox host with the sandbox token; stop uses the sandbox id', async () => {
-    const f = fakeFetch([{ body: { stdout: 'hi\n', stderr: '', exit_code: 0 } }, { body: { status: 'deleted' } }]);
+    const f = fakeFetch([{ body: { id: 'sb1', public_host: 'sb1.hopx.dev' } }, { body: { stdout: 'hi\n', stderr: '', exit_code: 0 } }, { body: { status: 'deleted' } }]);
     expect(await hopx.run('hk', 'sb1~sb1.hopx.dev~jwt1', 'echo hi', f)).toEqual({ stdout: 'hi\n', stderr: '', exitCode: 0 });
-    expect(f.calls[0].url).toBe('https://sb1.hopx.dev/commands/run');
-    expect(f.calls[0].headers.authorization).toBe('Bearer jwt1');
+    expect(f.calls[0].url).toBe('https://api.hopx.dev/v1/sandboxes/sb1');
+    expect(f.calls[1].url).toBe('https://sb1.hopx.dev/commands/run');
+    expect(f.calls[1].headers.authorization).toBe('Bearer jwt1');
     await hopx.stop('hk', 'sb1~sb1.hopx.dev~jwt1', f);
-    expect(f.calls[1]).toMatchObject({ url: 'https://api.hopx.dev/v1/sandboxes/sb1', method: 'DELETE' });
+    expect(f.calls[2]).toMatchObject({ url: 'https://api.hopx.dev/v1/sandboxes/sb1', method: 'DELETE' });
   });
 });
 
@@ -116,6 +117,7 @@ describe('blaxel', () => {
   test('create sends memory in MB and a ttl, run goes to the sandbox url, stop deletes by name', async () => {
     const f = fakeFetch([
       { body: { metadata: { name: 'fleet-x', url: 'https://sbx-fleet-x-ws.us-pdx-1.bl.run' }, status: 'DEPLOYED' } },
+      { body: { metadata: { name: 'fleet-x', url: 'https://sbx-fleet-x-ws.us-pdx-1.bl.run' }, status: 'DEPLOYED' } },
       { body: { stdout: 'ok', stderr: '', exitCode: 0 } },
       { body: {} },
     ]);
@@ -124,9 +126,10 @@ describe('blaxel', () => {
     expect(json(f.calls[0]).spec.runtime).toMatchObject({ memory: 4096, ttl: '30m' });
     expect(f.calls[0].headers).toMatchObject({ authorization: 'Bearer bk', 'x-blaxel-workspace': 'ws' });
     expect(await blaxel.run('ws:bk', id, 'ls', f)).toEqual({ stdout: 'ok', stderr: '', exitCode: 0 });
-    expect(f.calls[1].url).toBe('https://sbx-fleet-x-ws.us-pdx-1.bl.run/process');
+    expect(f.calls[1].url).toBe('https://api.blaxel.ai/v0/sandboxes/fleet-x');
+    expect(f.calls[2].url).toBe('https://sbx-fleet-x-ws.us-pdx-1.bl.run/process');
     await blaxel.stop('ws:bk', id, f);
-    expect(f.calls[2]).toMatchObject({ url: 'https://api.blaxel.ai/v0/sandboxes/fleet-x', method: 'DELETE' });
+    expect(f.calls[3]).toMatchObject({ url: 'https://api.blaxel.ai/v0/sandboxes/fleet-x', method: 'DELETE' });
   });
 });
 
