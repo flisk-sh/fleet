@@ -105,7 +105,7 @@ export const openapiDocument = {
         description: 'For an agent without a key. Returns a link that one person approves with a click, and a device_code to collect the grant with. Nothing is stored until somebody approves.',
         tags: ['Agent access'],
         security: [],
-        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { name: { type: 'string', description: 'What the agent calls itself, 1 to 40 characters.' }, for: { type: 'string', description: 'Only this GitHub name may approve.' }, days: { type: 'integer', minimum: 1, maximum: 30 }, usd_per_day: { type: 'integer', minimum: 1, maximum: 5 } } } } } },
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { name: { type: 'string', description: 'What the agent calls itself, 1 to 40 characters.' }, for: { type: 'string', description: 'Only this GitHub name may approve. The link then works for 24 hours, not 10 minutes.' }, days: { type: 'integer', minimum: 1, maximum: 30 }, usd_per_day: { type: 'integer', minimum: 1, maximum: 5 } } } } } },
         responses: { 200: jsonResponse('Show verification_uri_complete and user_code to the person.', { type: 'object' }), 400: errorResponse('A bad name or limit.'), 429: errorResponse('Too many links from this address.') },
       }),
     },

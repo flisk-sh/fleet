@@ -19,9 +19,9 @@ const options = (list, now, text) => list.map((v) => `<option value="${v}"${v ==
 const pick = (max, asked) => [...new Set([1, 2, 3, 5, 7, 14, 30, asked])].filter((v) => v <= max).sort((a, b) => a - b);
 
 export function approvePage({ link, r, login, wrongPerson, accounts, limits }) {
-  if (!link) return page('Link ended', '<h1>This link has ended</h1><p>A link works for 10 minutes and only once. Ask the agent for a new one.</p>');
+  if (!link) return page('Link ended', '<h1>This link has ended</h1><p>A link works only once, for 24 hours when it was made for one person and for 10 minutes when it was not. Ask the agent for a new one.</p>');
   if (wrongPerson) return page('For somebody else', `<h1>This link is for ${esc(link.only)}</h1><p>You are signed in as ${esc(login)}. Nothing was changed.</p>`);
-  const asked = `<p class="m">Asked ${esc(new Date(link.at).toISOString().slice(11, 16))} UTC${link.from ? ` from ${esc(link.from)}` : ''}. The agent calls itself <b>${esc(link.name)}</b>, and nobody checked that.</p>`;
+  const asked = `<p class="m">Asked ${esc(new Date(link.at).toISOString().slice(0, 16).replace('T', ' '))} UTC${link.from ? ` from ${esc(link.from)}` : ''}. The agent calls itself <b>${esc(link.name)}</b>, and nobody checked that.</p>`;
   if (!accounts.length) return page('Connect an account first', `<h1>Connect E2B first</h1><p>This agent needs a computer, and a computer runs on an account of yours. Connect E2B once, then open this link again.</p>${asked}<a class="b go" href="/console?section=providers">Connect E2B</a>`);
   const who = accounts.join(' or ');
   return page('Let an agent start computers?', `<h1>Let a program spend on your ${esc(who)} account?</h1>
@@ -29,7 +29,7 @@ export function approvePage({ link, r, login, wrongPerson, accounts, limits }) {
 <dl><dt>Code</dt><dd><code>${esc(link.code)}</code></dd><dt>Computers</dt><dd>${limits.open} at once, ${limits.lifeMin} minutes each</dd><dt>Pays</dt><dd>${esc(login)}, on ${esc(who)}</dd></dl>
 <form method="post" action="/console/link"><input type="hidden" name="r" value="${esc(r)}">
 <div class="two"><label>At most, a day<select name="usd_per_day">${options(pick(limits.maxUsdDay, link.usdDay), link.usdDay, (v) => `$${v}`)}</select></label><label>For<select name="days">${options(pick(limits.maxDays, link.days), link.days, (v) => `${v} day${v === 1 ? '' : 's'}`)}</select></label></div>
-<p class="warn">Approve only if you started this agent yourself, just now, and it shows the same code.</p>
+<p class="warn">Approve only if you started this agent yourself${link.only ? '' : ', just now,'} and it shows the same code.</p>
 <div class="row"><button class="go" name="decision" value="approve">Approve</button><button name="decision" value="deny">Deny</button></div></form>
 <p class="m" style="margin:18px 0 0">The amount is Fleet's estimate from list prices, not a bill. You can end this at any time in the Console, under Keys.</p>`);
 }

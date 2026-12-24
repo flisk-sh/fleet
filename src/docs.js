@@ -193,8 +193,8 @@ One API for every agent pod. Fleet starts each pod on the cheapest provider you 
 curl -s -X POST ${origin}/v1/link -H 'content-type: application/json' -d '{"name":"my-agent","for":"<GitHub name of your user, if you know it>"}'
 \`\`\`
 
-   - Show the user \`verification_uri_complete\` and \`user_code\`. They press Approve once. Never put the link in a public place.
-   - Every 10 seconds: \`POST ${origin}/v1/link/token\` with \`{"device_code":"..."}\`, until you get \`grant_token\`. Write it to a file with mode 0600 and do not print it. Check that \`approved_by\` is your user before you upload anything.
+   - Show the user \`verification_uri_complete\` and \`user_code\`. They press Approve once. A link made \`for\` one person works for 24 hours, any other for 10 minutes. Never put the link in a public place.
+   - Every 10 seconds, or less often when the user is away: \`POST ${origin}/v1/link/token\` with \`{"device_code":"..."}\`, until you get \`grant_token\`. Write it to a file with mode 0600 and do not print it. Check that \`approved_by\` is your user before you upload anything.
    - \`POST ${origin}/v1/agent-keys\` with the grant token as the Bearer token returns a key for one hour. Use that as FLEET_KEY. Make a new one when it ends; nobody has to approve again until the grant ends.
    - \`GET ${origin}/v1/grant\` says what is left of the budget. Only the user can raise it, with a new link.
 2. Ask the user to connect at least one provider (${WORKING} work today; the others are marked untested or blocked) on ${origin}/console?section=providers. Then only the fleet key is needed. Without a connection, send the provider key in its header. To try first without any, send \`X-Demo-Key: demo\`.

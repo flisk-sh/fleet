@@ -52,6 +52,8 @@ Three things follow.
 
 The names of the fields are those of the OAuth device flow (RFC 8628). A call without a key now answers with the next call to make, and `/SKILL.md` has the steps.
 
+**How long a link works.** 24 hours when it was made `for` one person, 10 minutes when it was not. At first every link had 10 minutes, and on the first evening three in a row ended before the owner was back at the screen. Anybody who sees an open link can approve it, so that one stays short. The price of the longer one: somebody who was tricked has a day, not 10 minutes, to press Approve. The page shows the day and the time it was asked.
+
 **Limits.** 7 days (30 at most), $1 a day (5 at most), 2 pods at once, 2 vCPU and 4 GB, 30 minutes a pod, 10 live keys. They are first guesses, not measured.
 
 **Money.** The cost of a pod's whole life is taken from the day's budget in the same statement that checks it, before the provider is asked. A stop gives back what was not used. When it is unclear whether a pod started, the money stays taken. The amount is Fleet's estimate from list prices and not a bill.
