@@ -1,0 +1,56 @@
+name: Bot provider
+
+# Gives flisk-bot's computers their Daytona key: the GitHub secret DAYTONA_API_KEY becomes the Worker secret BOT_KEY_DAYTONA
+# (src/service-callers.js). Every three hours it tests the key and stores it if the Worker has none, so a secret added on
+# GitHub needs nothing else. After replacing the GitHub secret, press "Run workflow" to store the new one at once.
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/bot-provider.yml]
+  schedule:
+    - cron: "47 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bot-provider
+  cancel-in-progress: false
+
+jobs:
+  store:
+    name: Store the key
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production # holds CLOUDFLARE_API_TOKEN, and only main can use it
+    env:
+      DAYTONA_API_KEY: ${{ secrets.DAYTONA_API_KEY }}
+    steps:
+      - name: Test the key
+        id: key
+        run: |
+          if [ -z "$DAYTONA_API_KEY" ]; then
+            echo "::warning::No DAYTONA_API_KEY secret here, so flisk-bot cannot start computers on Daytona. Add it under Settings, Secrets and variables, Actions."
+            exit 0
+          fi
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -H "Authorization: Bearer $DAYTONA_API_KEY" https://app.daytona.io/api/sandbox) || true
+          [ "$code" = 200 ] || { echo "::error::Daytona answered $code to DAYTONA_API_KEY. Make a new key at https://app.daytona.io/dashboard/keys and replace the secret."; exit 1; }
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: steps.key.outputs.ok == 'true'
+        with:
+          persist-credentials: false
+      - name: Store it in the Worker
+        if: steps.key.outputs.ok == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          has=$(npx --yes wrangler@4 secret list --format json)
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && jq -e 'any(.[]; .name == "BOT_KEY_DAYTONA")' <<< "$has" > /dev/null; then
+            echo "The Worker has a key, and the key works."
+            exit 0
+          fi
+          printf %s "$DAYTONA_API_KEY" | npx --yes wrangler@4 secret put BOT_KEY_DAYTONA

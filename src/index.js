@@ -4,7 +4,7 @@ import { createPod, publicUrl, readFile, runPod, stopPod, priceTable, writeFile,
 import { handleMcp } from './mcp.js';
 import { addCall, CallCounter, totalCalls } from './counter.js';
 import { isProbeKey } from './probe-key.js';
-import { CHECK_PATH, checkJwt, testersOf, tokenAccess } from './service-callers.js';
+import { CHECK_PATH, checkJwt, ownKeys, testersOf, tokenAccess } from './service-callers.js';
 import { personRoute } from './person.js';
 import { SERVER_CARD_PATHS, serverCardJson } from './server-card.js';
 import { bearer } from './auth.js';
@@ -513,7 +513,7 @@ async function handleCore(request, env = {}, opts = {}) {
     res.headers.set('retry-after', String(rate.reset));
     return res;
   }
-  const keys = await keysFor(request, env, login, providers);
+  const keys = { ...ownKeys(env, access.service), ...(await keysFor(request, env, login, providers)) };
   // GEL's own checks (user agent "gel-...") are not someone using a tool.
   const counts = env.COUNTER && waitUntil && !request.headers.get('user-agent')?.startsWith('gel-');
   const ctx = { ...podCtx(env, login, fetchImpl, waitUntil), scope: access.scope, onCall: counts ? (tool) => waitUntil(addCall(env.COUNTER, tool)) : undefined };

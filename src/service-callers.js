@@ -37,6 +37,10 @@ export const actionOf = (method, path) => ROUTES.find(([m, re]) => m === method 
 // flisk-sh/secrets tests a new service key at this path (its ADR 0033).
 export const CHECK_PATH = '/fs1/check';
 
+// bot has no person to connect a provider: its Daytona key is the Worker secret BOT_KEY_DAYTONA, set from a GitHub secret by
+// .github/workflows/bot-provider.yml. Only a call bot itself signed gets it, so signing in as "flisk-bot" does not.
+export const ownKeys = (env, service) => (service === 'bot' && env.BOT_KEY_DAYTONA ? { daytona: env.BOT_KEY_DAYTONA } : {});
+
 export const callersOf = (env) => callersWithKeys(CALLERS, env);
 // Everyone with a key here. account opens /person-data and nothing else (person.js).
 export const testersOf = (env) => callersWithKeys({ ...CALLERS, ...PERSON_CALLERS }, env);
@@ -76,7 +80,7 @@ export async function tokenAccess(env, request, { path, origin, now = Math.floor
     if (!(await ownsName(env, got.login, got.githubId))) return { refused: 'sub_id' };
     if (request.method !== 'GET' && !(await firstUse(env, got, now))) return { refused: 'used' };
     console.log(JSON.stringify({ service: got.iss, login: got.login, action: got.action, why: got.why, jti: got.jti }));
-    return { access: { login: got.login, scope: 'full', service: true } };
+    return { access: { login: got.login, scope: 'full', service: got.iss } };
   } catch (err) {
     return refusal(err);
   }

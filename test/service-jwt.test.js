@@ -40,6 +40,18 @@ describe('service JWTs on fleet', () => {
     expect((await go(e, 'ship', 'pod_stop', 'DELETE', `/v1/pods/${id}`, undefined, { why: 'cleanup' })).status).toBe(200);
   });
 
+  test("bot's computers use its own Daytona key, and nobody else gets it", async () => {
+    const used = [];
+    const daytona = { ...providers.fake, keyHeader: 'X-Daytona-Key', create: async (key) => (used.push(key), { id: `p${++created}` }) };
+    const e = { ...env(), BOT_KEY_DAYTONA: 'bot-daytona-key' };
+    const start = async (iss, login) =>
+      handle(new Request(`${ORIGIN}/v1/pods`, { method: 'POST', headers: { authorization: `Bearer ${await sign(iss, 'pod_create', { login })}` }, body: '{}' }), e, { providers: { daytona } });
+    expect((await start('bot', 'flisk-bot')).status).toBe(201);
+    expect((await start('ship', 'flisk-bot')).status).toBe(400);
+    expect((await start('ship', 'octo')).status).toBe(400);
+    expect(used).toEqual(['bot-daytona-key']);
+  });
+
   test('a copied token cannot start a second computer', async () => {
     const e = env();
     await go(e, 'ship', 'connect_provider', 'PUT', '/v1/connections/fake', { key: 'provider-key-1234' });
