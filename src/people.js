@@ -14,6 +14,7 @@ const OLDEST = [
   'SELECT MIN(updated) AS t FROM fleet_limits WHERE login = ?',
   'SELECT MIN(created) AS t FROM fleet_provider_keys WHERE login = ?',
   'SELECT MIN(updated) AS t FROM fleet_prefs WHERE login = ?',
+  'SELECT MIN(created) AS t FROM fleet_grants WHERE login = ?',
 ];
 
 // An error's text on one line, so nothing in it can forge a second log line.

@@ -26,6 +26,8 @@ The browser pod, a small real Linux in the visitor's own tab, moved to its own r
 
 Send your fleet key as `Authorization: Bearer fleet_...`, plus one header per provider you hold an account at.
 
+**An agent gets access by itself**, and nobody copies a key: `POST /v1/link` returns a link, one person presses Approve, and the agent collects a grant and makes its own short keys within the budget that the person approved. The steps are in [SKILL.md](https://fleet.flisk.si/SKILL.md), the reasons in [docs/adr/agent-access.md](docs/adr/agent-access.md), the code in `src/grants.js`.
+
 ```bash
 curl -X POST https://fleet.flisk.si/v1/pods \
   -H "Authorization: Bearer fleet_..." \
@@ -72,6 +74,7 @@ In Cloudflare D1 (`schema.sql`), sized for the free plan: every write is one row
 
 - A SHA-256 hash of each fleet key, its name and when it was created and last used (written at most once a day).
 - Pod facts for the Console: provider, size, price, start and stop times, and which providers failed first. The pod id is cut at the first `~`, so E2B's access token is never stored.
+- What a person allowed an agent: its name, the limits, when it ends, and one row for each pod it started with its estimated cost. Of the tokens only hashes. A request that nobody approves is not stored.
 - A usage log with one row per pod call (start, run, write, read, stop): pod id, time, status, how long it took and, for `run`, the first 200 characters of the command and its exit code, and for `write` and `read` the file path. The cabinet shows it as a pod's history (click a pod id on the Pods page), and `GET /v1/pods/:id/history` returns it. What looks like a secret in it is hidden first (`src/redact.js`), but that cannot know every secret: keep them in `env` or write them with the file call, which are not recorded. A database made before this needs `ALTER TABLE fleet_calls ADD COLUMN detail TEXT; ALTER TABLE fleet_calls ADD COLUMN exit_code INTEGER;` once, and `schema.sql` re-run for the new index; until then fleet keeps logging without the detail.
 - Provider keys you connect in the Console, encrypted with AES-GCM under the `PROVIDER_KEYS_SECRET` secret (`src/vault.js`); only the last 4 characters are kept readable, to tell keys apart. Disconnect deletes the key. Keys sent in headers are never stored.
 - People sign in through login.flisk.si. Sessions are signed cookies, not stored; the code is `src/flisk-session.js`, shared by every Flisk site and changed only in flisk-sh/gel.

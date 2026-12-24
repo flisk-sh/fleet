@@ -187,7 +187,16 @@ One API for every agent pod. Fleet starts each pod on the cheapest provider you 
 
 ## Set up
 
-1. Ask the user for a fleet key (they make one at ${origin}/console?section=keys). Keep it in FLEET_KEY.
+1. If FLEET_KEY is set, use it and skip this step. If not, get access yourself. Never ask the user to type or paste a key:
+
+\`\`\`bash
+curl -s -X POST ${origin}/v1/link -H 'content-type: application/json' -d '{"name":"my-agent","for":"<GitHub name of your user, if you know it>"}'
+\`\`\`
+
+   - Show the user \`verification_uri_complete\` and \`user_code\`. They press Approve once. Never put the link in a public place.
+   - Every 10 seconds: \`POST ${origin}/v1/link/token\` with \`{"device_code":"..."}\`, until you get \`grant_token\`. Write it to a file with mode 0600 and do not print it. Check that \`approved_by\` is your user before you upload anything.
+   - \`POST ${origin}/v1/agent-keys\` with the grant token as the Bearer token returns a key for one hour. Use that as FLEET_KEY. Make a new one when it ends; nobody has to approve again until the grant ends.
+   - \`GET ${origin}/v1/grant\` says what is left of the budget. Only the user can raise it, with a new link.
 2. Ask the user to connect at least one provider (${WORKING} work today; the others are marked untested or blocked) on ${origin}/console?section=providers. Then only the fleet key is needed. Without a connection, send the provider key in its header. To try first without any, send \`X-Demo-Key: demo\`.
 3. Or add fleet as an MCP server: url ${origin}/mcp, the same headers. Tools: pod_create, pod_run, pod_write_file, pod_read_file, pod_list, pod_stop, and provider_add (how to add your provider).
 

@@ -1,3 +1,4 @@
+import { stopPod } from '../src/route.js';
 import { describe, expect, test } from 'bun:test';
 import boat from '../src/providers/boat.js';
 import isorun, { baseFor } from '../src/providers/isorun.js';
@@ -129,10 +130,12 @@ describe('e2b', () => {
     expect(readFrames(join(frame({ event: { end: { exited: true } } }), end({}))).exitCode).toBe(0);
     expect(() => readFrames(end({ error: { code: 'unavailable', message: 'gone' } }))).toThrow('unavailable: gone');
   });
-  test('stop treats 404 as already stopped', async () => {
-    const f = fakeFetch([{ status: 404, body: { message: 'not found' } }]);
-    await e2b.stop('k', 'sb1~tok~', f);
-    expect(f.calls[0]).toMatchObject({ url: 'https://api.e2b.app/sandboxes/sb1', method: 'DELETE' });
+  test('stop passes a 404 on, and fleet answers that the pod was already gone', async () => {
+    const f = fakeFetch([{ status: 404, body: { message: 'nope' } }]);
+    const noted = [];
+    const r = await stopPod({ e2b }, { e2b: 'k' }, 'pod_e2b_sb1~tok~', { ...f, record: (type) => noted.push(type) });
+    expect(r).toEqual({ status: 200, result: { stopped: true, alreadyGone: true } });
+    expect(noted).toEqual(['gone']);
   });
 });
 
