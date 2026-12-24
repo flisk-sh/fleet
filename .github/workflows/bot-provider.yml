@@ -37,10 +37,6 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -H "Authorization: Bearer $DAYTONA_API_KEY" https://app.daytona.io/api/sandbox) || true
           [ "$code" = 200 ] || { echo "::error::Daytona answered $code to DAYTONA_API_KEY. Make a new key at https://app.daytona.io/dashboard/keys and replace the secret."; exit 1; }
           echo "ok=true" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        if: steps.key.outputs.ok == 'true'
-        with:
-          persist-credentials: false
       - name: Store it in the Worker
         if: steps.key.outputs.ok == 'true'
         env:
@@ -48,9 +44,12 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          has=$(npx --yes wrangler@4 secret list --format json)
-          if [ "$GITHUB_EVENT_NAME" = schedule ] && jq -e 'any(.[]; .name == "BOT_KEY_DAYTONA")' <<< "$has" > /dev/null; then
-            echo "The Worker has a key, and the key works."
+          secrets="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/fleet/secrets"
+          cloudflare() { curl -sS --fail-with-body --max-time 30 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' "$@"; }
+          names=$(cloudflare "$secrets" | jq -r '.result[].name')
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && grep -qx BOT_KEY_DAYTONA <<< "$names"; then
+            echo "The Worker has a key, and the GitHub secret works."
             exit 0
           fi
-          printf %s "$DAYTONA_API_KEY" | npx --yes wrangler@4 secret put BOT_KEY_DAYTONA
+          jq -n '{name: "BOT_KEY_DAYTONA", text: env.DAYTONA_API_KEY, type: "secret_text"}' | cloudflare -X PUT --data-binary @- "$secrets" | jq -e '.success' > /dev/null
+          echo "Stored."
