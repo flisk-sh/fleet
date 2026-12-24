@@ -4,10 +4,12 @@
 import { expect, test } from 'bun:test';
 import { PROVIDERS } from '../src/providers/index.js';
 
-const links = Object.entries(PROVIDERS).filter(([, p]) => p.facts?.keyPage).map(([id, p]) => [id, p.facts.keyPage]);
+// A provider that Fleet already shows as down is left out: its page may be gone, and that must not stop our own deploys.
+const links = Object.entries(PROVIDERS).filter(([, p]) => p.facts?.keyPage && p.blocked?.kind !== 'down').map(([id, p]) => [id, p.facts.keyPage]);
 
 test('E2B and Upstash have a key page', () => {
   expect(links.map(([id]) => id)).toEqual(expect.arrayContaining(['e2b', 'upstash']));
+  expect(links.map(([id]) => id)).not.toContain('hopx');
 });
 
 async function status(url) {
