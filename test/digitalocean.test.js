@@ -41,6 +41,7 @@ describe('digitalocean', () => {
       { throws: 'connection refused' },
       { body: { ok: true } },
       { body: { id: 'p1' } },
+      { body: active },
       { body: { stdout: 'hi\n', stderr: '', exitCode: 0 } },
       { body: null, status: 204 },
       { body: { id: 'not_found', message: 'gone' }, status: 404 },

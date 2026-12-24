@@ -66,7 +66,10 @@ export default {
   },
 
   async run(key, id, command, { fetchImpl = fetch } = {}) {
-    const { host, token } = unpack(id);
+    // The host is asked from Hopx, not read from the pod id: the id comes from the caller, and a key may go there.
+    const { id: sandbox, token } = unpack(id);
+    const host = (await call(fetchImpl, `${API}/v1/sandboxes/${encodeURIComponent(sandbox)}`, { headers: auth(key) }))?.public_host;
+    if (!host) throw new Error('Hopx returned no public_host for the sandbox');
     const base = /^https?:\/\//.test(host) ? host : `https://${host}`;
     const r = await call(fetchImpl, `${base.replace(/\/$/, '')}/commands/run`, {
       method: 'POST',

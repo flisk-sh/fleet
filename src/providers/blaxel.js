@@ -86,7 +86,10 @@ export default {
   },
 
   async run(key, id, command, { fetchImpl = fetch } = {}) {
-    const { url } = unpack(id);
+    // The sandbox's address is asked from Blaxel, not read from the pod id: the id comes from the caller, and the key goes there.
+    const box = await call(fetchImpl, `${API}/sandboxes/${encodeURIComponent(unpack(id).name)}`, { headers: headers(key) });
+    const url = box?.metadata?.url;
+    if (!url) throw new Error('Blaxel returned no sandbox url');
     const r = await call(fetchImpl, `${url.replace(/\/$/, '')}/process`, {
       method: 'POST',
       headers: headers(key),
