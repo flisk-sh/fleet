@@ -122,7 +122,15 @@ export function e2bLike(domainName, meta) {
       },
       body: frame({ process: { cmd: '/bin/bash', args: ['-l', '-c', command], envs: {} }, stdin: false }),
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    if (!res.ok) {
+      const err = new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+      // The address of a sandbox that ended answers 502, like one with a fault (seen live 2026-12-24). Only E2B's API knows which:
+      // a 404 there means that it is gone, and fleet then says 410, on which a caller opens a new one.
+      if (res.status === 502 || res.status === 404) {
+        await call(fetchImpl, `${API}/sandboxes/${encodeURIComponent(sandboxID)}`, { headers: { 'x-api-key': key } }).catch((e) => { if (e.status === 404) err.status = 404; });
+      }
+      throw err;
+    }
     return readFrames(new Uint8Array(await res.arrayBuffer()));
   },
 

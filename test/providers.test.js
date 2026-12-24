@@ -1,4 +1,4 @@
-import { stopPod } from '../src/route.js';
+import { runPod, stopPod } from '../src/route.js';
 import { describe, expect, test } from 'bun:test';
 import boat from '../src/providers/boat.js';
 import isorun, { baseFor } from '../src/providers/isorun.js';
@@ -129,6 +129,12 @@ describe('e2b', () => {
   test('exit code 0 may be left out; stream error is thrown', () => {
     expect(readFrames(join(frame({ event: { end: { exited: true } } }), end({}))).exitCode).toBe(0);
     expect(() => readFrames(end({ error: { code: 'unavailable', message: 'gone' } }))).toThrow('unavailable: gone');
+  });
+  test('a sandbox that ended is gone, and one with a fault is not', async () => {
+    const ask = (api) => runPod({ e2b }, { e2b: 'k' }, 'pod_e2b_sb1~tok~', { command: 'ls' }, fakeFetch([{ status: 502, body: 'error code: 502' }, api]));
+    expect((await ask({ status: 404, body: { message: 'not found' } })).status).toBe(410);
+    expect((await ask({ status: 200, body: { sandboxID: 'sb1' } })).status).toBe(502);
+    expect((await ask({ status: 500, body: {} })).status).toBe(502);
   });
   test('stop passes a 404 on, and fleet answers that the pod was already gone', async () => {
     const f = fakeFetch([{ status: 404, body: { message: 'nope' } }]);
