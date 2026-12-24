@@ -28,6 +28,8 @@ import { fieldsOf, joinFields } from './providers/fields.js';
 import { fliskSession } from './flisk-session.js';
 import { cleanLater } from './clean-calls.js';
 import { fillLater, noteLogin, ownsName, recordSignIn } from './people.js';
+import { agentFor, agentOwns, agentRefs, agentStart, collect, decide, endGrant, endKey, grantFor, grantState, LIMITS, linkPage, liveGrants, makeKey, settle, startLink } from './grants.js';
+import { approvePage, decidedPage } from './approve-page.js';
 import { withSecurityHeaders } from './security-headers.js';
 
 export { CallCounter };
@@ -91,7 +93,7 @@ const out = (r) =>
     r.status,
     r.status < 400
       ? r.pod || r.result
-      : { error: r.error, failed: r.failed, ...(r.status === 404 ? { code: 'not_found', hint: 'See https://fleet.flisk.si/openapi.json for the API reference.' } : {}) },
+      : { error: r.error, failed: r.failed, ...(r.code && { code: r.code }), ...(r.status === 404 ? { code: 'not_found', hint: 'See https://fleet.flisk.si/openapi.json for the API reference.' } : {}) },
   );
 
 async function cabinet(env, origin, login, section, providers, extra = {}) {
@@ -103,20 +105,25 @@ async function cabinet(env, origin, login, section, providers, extra = {}) {
   ]);
   const connections = vaultReady(env) ? await listConnections(env, login) : {};
   const defaultProvider = await getDefaultProvider(env, login);
+  const agents = section === 'keys' ? await liveGrants(env, login) : [];
   const history = section === 'pods' && extra.pod ? await listPodCalls(env, login, extra.pod) : null;
-  return html(cabinetPage({ origin, login, section, keys, pods, calls, history, limits, connections, canConnect: vaultReady(env), defaultProvider, prices: priceTable(providers), providers, ...extra }), 200, { 'cache-control': 'no-store' });
+  return html(cabinetPage({ origin, login, section, agents, keys, pods, calls, history, limits, connections, canConnect: vaultReady(env), defaultProvider, prices: priceTable(providers), providers, ...extra }), 200, { 'cache-control': 'no-store' });
 }
 
 // Every pod call records pod facts, goes to the usage log, and follows the account's own limits.
 // Limits are read only when a pod starts (run and stop don't need them). The usage log is written after the answer
 // when the runtime allows it (waitUntil); pod facts stay in line, because a stop right after a start must find the pod.
+const recorder = (env, login) => async (type, data) => {
+  await recordPod(env, login, type, data);
+  if (type === 'stopped' || type === 'gone') await settle(env, login, data.id, { gone: type === 'gone' });
+};
 const podCtx = (env, login, fetchImpl, waitUntil = null) => {
   let limits = null;
   const getLimitsOnce = async () => (limits ??= await getLimits(env, login).catch(() => ({ ...LIMIT_DEFAULTS })));
   return {
     fetchImpl,
     getLimits: getLimitsOnce,
-    record: (type, data) => recordPod(env, login, type, data),
+    record: recorder(env, login),
     owns: (id) => podOwnedBy(env, login, id),
     listPods: async () => (await listPods(env, login)).filter((p) => !p.failedStart).map((p) => ({ ...podListItem(p), status: podStatus(p) })),
     log: (c) => {
@@ -163,6 +170,43 @@ async function tryPod(request, env, login, providers, fetchImpl, waitUntil = nul
     exitCode: result.exitCode ?? null,
     stopError: stopped.status === 200 ? null : stopped.error,
   });
+}
+
+// The page where a person lets an agent in: no script runs on it and no other page can show it in a frame.
+const APPROVE_HEADERS = { 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'", 'cache-control': 'no-store', 'referrer-policy': 'same-origin' };
+
+// An agent sees and starts only the pods of its own grant. Everything else is as for a person's key.
+function forAgent(env, ctx, agent, providers) {
+  const { listPods: all } = ctx;
+  const id = agent.grant.id;
+  ctx.owns = (pod) => agentOwns(env, id, pod);
+  ctx.listPods = async () => {
+    const [pods, refs] = await Promise.all([all(), agentRefs(env, id)]);
+    return pods.filter((p) => refs.has(p.id));
+  };
+  const inner = { ...ctx };
+  ctx.start = (body) => agentStart(env, agent, body, { providers, ctx: inner });
+}
+
+// What a grant token opens: its own state and its keys. Never a pod.
+async function grantRoute(env, request, path, token, { providers, fetchImpl }) {
+  const g = env.DB ? await grantFor(env, token) : null;
+  if (!g) return json(401, { error: 'this grant has ended. Ask for a new link: POST /v1/link', code: 'grant_ended' });
+  const rate = await minuteLimitState(`grant:${g.id}`, { cache: env.LIMIT_CACHE, limit: LIMITS.perMinute });
+  if (rate.over) return json(429, { error: 'too many requests for this grant. Wait a minute', code: 'slow_down' });
+  if (path === '/v1/grant' && request.method === 'GET') return json(200, await grantState(env, g));
+  if (path === '/v1/grant' && request.method === 'DELETE') return json(200, await endGrant(env, g, { providers, fetchImpl, record: recorder(env, g.login) }));
+  if (path === '/v1/agent-keys' && request.method === 'POST') {
+    const body = await readJson(request);
+    const r = body ? await makeKey(env, g, body) : { status: 400, body: { error: 'body is not JSON' } };
+    return json(r.status, r.body);
+  }
+  const k = /^\/v1\/agent-keys\/([a-f0-9]{12})$/.exec(path);
+  if (k && request.method === 'DELETE') {
+    const r = await endKey(env, g.id, k[1]);
+    return json(r.status, r.body);
+  }
+  return json(403, { error: 'a grant token only makes and ends keys. Make one with POST /v1/agent-keys and use that here', code: 'agent_key_needed' });
 }
 
 // A plain-HTTP request is sent to the same address on https (path and query kept). Local development hosts stay on http.
@@ -325,11 +369,26 @@ async function handleCore(request, env = {}, opts = {}) {
       if (waitUntil) waitUntil(job);
       return new Response(readable, { headers: { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store', 'x-accel-buffering': 'no' } });
     }
+    if (request.method === 'GET' && path === '/console' && url.searchParams.get('section') === 'link') {
+      return html(approvePage({ ...(await linkPage(env, { login, r: url.searchParams.get('r'), providers })), limits: LIMITS }), 200, APPROVE_HEADERS);
+    }
     if (request.method === 'GET' && path === '/console') {
       return cabinet(env, origin, login, url.searchParams.get('section') || 'auto', providers, { errorsOnly: url.searchParams.get('only') === 'errors', pod: (url.searchParams.get('pod') || '').length <= 200 ? url.searchParams.get('pod') : null });
     }
     if (request.method === 'POST') {
       if (!auth.fromOurPages(request, site)) return html(messagePage('Not allowed', 'This form only works from fleet itself.'), 403);
+      if (path === '/console/link') {
+        const form = await request.formData().catch(() => null);
+        const done = await decide(env, { login, githubId: session.id, r: form?.get('r'), approve: form?.get('decision') === 'approve', days: form?.get('days'), usdDay: form?.get('usd_per_day'), providers });
+        return html(decidedPage(done), done.error ? 400 : 200, APPROVE_HEADERS);
+      }
+      const ag = /^\/console\/agents\/([a-f0-9]{12})\/end$/.exec(path);
+      if (ag) {
+        const grant = (await liveGrants(env, login)).find((g) => g.id === ag[1]);
+        const ended = grant && (await endGrant(env, grant, { providers, fetchImpl, record: recorder(env, login) }));
+        const left = ended?.could_not_stop.length ? ` These pods could not be stopped and may still run: ${ended.could_not_stop.join(', ')}.` : ended?.one_was_starting_until ? ` One computer was still starting. Fleet stops it when it can; at the latest it ends ${ended.one_was_starting_until.slice(11, 16)} UTC.` : '';
+        return cabinet(env, origin, login, 'keys', providers, ended && !left ? { notice: `${grant.name} has no access any more.` } : { error: ended ? `${grant.name} has no access any more.${left}` : 'No such agent.' });
+      }
       if (path === '/console/keys') {
         const form = await request.formData().catch(() => null);
         const made = await createKey(env, login, form?.get('name'), form?.get('scope') === 'read' ? 'read' : 'full');
@@ -409,21 +468,39 @@ async function handleCore(request, env = {}, opts = {}) {
     return answer ? json(200, answer) : new Response(null, { status: 202 });
   }
 
+  // An agent asks for access and collects it: no key yet (src/grants.js).
+  if (path === '/v1/link' || path === '/v1/link/token') {
+    if (request.method !== 'POST') return json(405, { error: 'POST only' });
+    if (!env.DB || !env.SESSION_SECRET) return json(503, { error: 'agent access is not set up on this copy of fleet' });
+    if (!/^application\/json\b/i.test(request.headers.get('content-type') || '')) return json(415, { error: 'send JSON, with content-type: application/json' });
+    const text = await request.text();
+    let body = null;
+    try { body = text.length <= 2048 ? JSON.parse(text || '{}') : null; } catch { /* answered below */ }
+    if (!body || typeof body !== 'object') return json(400, { error: 'body is not JSON, or longer than 2 KB' });
+    const r = path === '/v1/link' ? await startLink(env, request, body, { origin }) : await collect(env, body, { origin });
+    return json(r.status, r.body);
+  }
+  const sent = bearer(request);
+  if (sent.startsWith('flg_')) return grantRoute(env, request, path, sent, { providers, fetchImpl });
+  const agent = sent.startsWith('fla_') ? await agentFor(env, sent) : null;
+  if (sent.startsWith('fla_') && !agent) return json(401, { error: 'this agent key has ended. Make a new one with your grant token: POST /v1/agent-keys', code: 'key_ended' });
+  if (agent && Object.values(providers).some((p) => request.headers.has(p.keyHeader))) return json(400, { error: 'an agent key uses the account of the person who approved it. Leave the provider key header out', code: 'no_provider_headers' });
+
   // A Flisk service (chat, ship, learn, bot, connectors) signs users in itself and calls the API for them with a signed JWT
   // (src/service-callers.js). The person comes from the token. Such a call is full access for that login and may also connect provider keys.
-  const token = await tokenAccess(env, request, { path, origin });
+  const token = agent ? null : await tokenAccess(env, request, { path, origin });
   if (token?.refused) {
     console.warn(`service token refused: ${token.refused}`);
     return json(401, { error: 'service token refused' });
   }
   const service = token?.access;
   if (service) await noteLogin(env, service.login); // a service sends only the name; the fill adds the id
-  const access = service || (await accessForKey(env, bearer(request)));
+  const access = agent || service || (await accessForKey(env, sent));
   const login = access?.login;
-  if (!login) return json(401, { error: `missing, revoked or unknown fleet key. Create one at ${origin}/console?section=keys and send it as "Authorization: Bearer fleet_..."` });
+  if (!login) return json(401, { error: `missing, revoked or unknown fleet key. An agent gets access by itself: POST ${origin}/v1/link, and one person presses Approve. A person makes a key at ${origin}/console?section=keys and sends it as "Authorization: Bearer fleet_..."`, code: 'no_key', next: { method: 'POST', url: `${origin}/v1/link`, body: { name: 'my-agent' }, docs: `${origin}/SKILL.md` } });
   // Every answer below carries the account's rate-limit headers, and a 429 adds Retry-After, so an agent can
   // slow down before it is stopped (RFC 9331 RateLimit names and the older X-RateLimit- ones).
-  const rate = await minuteLimitState(login, { cache: env.LIMIT_CACHE });
+  const rate = await minuteLimitState(agent ? `grant:${agent.grant.id}` : login, { cache: env.LIMIT_CACHE, ...(agent && { limit: LIMITS.perMinute }) });
   const withRate = (res) => {
     for (const [k, v] of Object.entries(rateHeaders(rate))) if (!res.headers.has(k)) res.headers.set(k, v);
     return res;
@@ -432,7 +509,7 @@ async function handleCore(request, env = {}, opts = {}) {
   const apiOut = (result) => withRate(out(result));
   const apiRaw = (res) => withRate(res);
   if (rate.over) {
-    const res = apiJson(429, { error: 'too many requests for this account: at most 120 a minute. Wait a minute' });
+    const res = apiJson(429, { error: 'too many requests for this account: at most ' + rate.limit + ' a minute. Wait a minute' });
     res.headers.set('retry-after', String(rate.reset));
     return res;
   }
@@ -440,6 +517,7 @@ async function handleCore(request, env = {}, opts = {}) {
   // GEL's own checks (user agent "gel-...") are not someone using a tool.
   const counts = env.COUNTER && waitUntil && !request.headers.get('user-agent')?.startsWith('gel-');
   const ctx = { ...podCtx(env, login, fetchImpl, waitUntil), scope: access.scope, onCall: counts ? (tool) => waitUntil(addCall(env.COUNTER, tool)) : undefined };
+  if (agent) forAgent(env, ctx, agent, providers);
   // A read-only key may list pods and read their files and history.
   const readOnlyCall = request.method === 'GET' && (path === '/v1/pods' || /^\/v1\/pods\/[^/]+\/(?:files|history)$/.test(path));
 
@@ -474,9 +552,17 @@ async function handleCore(request, env = {}, opts = {}) {
 
   if (access.scope === 'read' && !readOnlyCall) return apiJson(403, { error: 'this fleet key is read-only: it can list pods, read files, and read history. Use a full key for this call' });
 
+  const ended = /^\/v1\/agent-keys\/([a-f0-9]{12})$/.exec(path);
+  if (agent && ended && request.method === 'DELETE') {
+    const r = ended[1] === agent.keyId ? await endKey(env, agent.grant.id, ended[1]) : { status: 403, body: { error: 'an agent key can end only itself', code: 'not_for_agents' } };
+    return apiJson(r.status, r.body);
+  }
+  if (path.startsWith('/v1/agent-keys') || path === '/v1/grant') return apiJson(403, { error: 'this needs the grant token (flg_...)', code: 'grant_token_needed' });
+
   if (path === '/v1/pods' && request.method === 'POST') {
     const body = await readJson(request);
     if (!body) return apiJson(400, { error: 'body is not JSON' });
+    if (ctx.start) return apiOut(await ctx.start(body));
     const def = body.provider === undefined && body.order === undefined ? await getDefaultProvider(env, login) : null;
     const reqBody = def && providers[def] && (providers[def].demo || keys[def]) ? { ...body, provider: def } : body;
     return apiOut(await createPod(providers, keys, reqBody, ctx));
@@ -487,11 +573,12 @@ async function handleCore(request, env = {}, opts = {}) {
     return apiJson(200, { pods: want ? pods.filter((p) => p.status === want) : pods });
   }
   const hist = /^\/v1\/pods\/([^/]+)\/history$/.exec(path);
+  if (hist && agent && !(await ctx.owns(decodeURIComponent(hist[1])))) return apiJson(404, { error: 'no such pod', code: 'not_found' });
   if (hist && request.method === 'GET') return apiJson(200, { id: decodeURIComponent(hist[1]), history: (await listPodCalls(env, login, decodeURIComponent(hist[1]))).map(callItem) });
   const m = /^\/v1\/pods\/([^/]+)(\/run|\/files|\/public)?$/.exec(path);
   if (m) {
     const id = decodeURIComponent(m[1]);
-    if (!(await podOwnedBy(env, login, id))) return apiJson(404, { error: 'no such pod', code: 'not_found', hint: 'List your pods with GET /v1/pods.' });
+    if (!(await ctx.owns(id))) return apiJson(404, { error: 'no such pod', code: 'not_found', hint: 'List your pods with GET /v1/pods.' });
     if (m[2] === '/run' && request.method === 'POST') {
       const body = await readJson(request);
       if (!body) return apiJson(400, { error: 'body is not JSON' });
@@ -503,6 +590,7 @@ async function handleCore(request, env = {}, opts = {}) {
       return apiOut(await writeFile(providers, keys, id, body, ctx));
     }
     if (m[2] === '/files' && request.method === 'GET') return apiOut(await readFile(providers, keys, id, { path: url.searchParams.get('path') }, ctx));
+    if (m[2] === '/public' && agent) return apiJson(403, { error: 'an agent key cannot open a pod to the internet', code: 'not_for_agents' });
     if (m[2] === '/public' && request.method === 'POST') {
       const body = await readJson(request);
       if (!body) return apiJson(400, { error: 'body is not JSON' });

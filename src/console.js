@@ -252,7 +252,13 @@ function podsSection(pods, history = null) {
 <p class="note">A failed start lists each provider fleet tried and what it answered; a 401 means that provider's key is wrong. Fleet can't stop a pod from here. Stop one with DELETE /v1/pods/:id and your provider key. Pod ids here are cut short on purpose.</p>`;
 }
 
-function keysSection({ keys, newKey, error }) {
+// The agents a person let in with one click (src/grants.js).
+function agentsBox(agents) {
+  const rows = agents.map((g) => `<tr><td>${esc(g.name)}</td><td class="n">$${g.usd_day_micro / 1e6}</td><td>${when(g.created)}</td><td>${when(g.ends)}</td><td><form method="post" action="/console/agents/${esc(g.id)}/end"><button class="b" type="submit">End access</button></form></td></tr>`).join('');
+  return `<h2 style="margin-top:32px">Agents</h2>${agents.length ? `<div class="scroll"><table><tr><th>Name (not checked)</th><th>Most it costs a day</th><th>Approved</th><th>Ends</th><th></th></tr>${rows}</table></div>` : '<p class="note">An agent asks for access by itself with POST /v1/link and shows you a link. You press Approve once, and copy nothing.</p>'}`;
+}
+
+function keysSection({ keys, newKey, error, notice, agents = [] }) {
   const made = newKey
     ? `<div class="box inv"><p style="margin:0 0 8px">New key. Copy it now: fleet keeps only a hash, so it can't be shown again.</p><code id="k">${esc(newKey)}</code><div class="row" style="margin-top:12px"><button class="b" onclick="navigator.clipboard.writeText(document.getElementById('k').textContent).then(()=>{this.textContent='Copied'},()=>{this.textContent='Copy failed'})">Copy key</button></div></div>`
     : '';
@@ -261,10 +267,10 @@ function keysSection({ keys, newKey, error }) {
       (k) => `<tr><td>${esc(k.name)}</td><td>${k.scope === 'read' ? 'read-only' : 'full'}</td><td>${esc(k.hint || k.id + '…')}</td><td>${k.created ? when(k.created) : 'before the Console'}</td><td>${when(k.lastUsed)}</td><td><form method="post" action="/console/keys/${esc(k.id)}/revoke" onsubmit="return confirm('Revoke ${esc(k.name)}? Calls with this key stop working.')"><button class="b" type="submit">Revoke</button></form></td></tr>`,
     )
     .join('');
-  return `${error ? `<div class="err">${esc(error)}</div>` : ''}${made}
+  return `${error ? `<div class="err">${esc(error)}</div>` : ''}${notice ? `<div class="box">${esc(notice)}</div>` : ''}${made}
 <form class="row" method="post" action="/console/keys"><input type="text" name="name" maxlength="40" placeholder="Key name, for example ci" aria-label="Key name"><select name="scope" aria-label="Key access"><option value="full">Full access</option><option value="read">Read-only (list pods, read files and history)</option></select><button class="b inv" type="submit">Create key</button><span class="note" style="margin:0">Up to ${MAX_KEYS} active keys.</span></form>
 ${keys.length ? `<div class="scroll" style="margin-top:22px"><table><tr><th>Name</th><th>Access</th><th>Key</th><th>Created</th><th>Last used</th><th></th></tr>${rows}</table></div>` : '<div class="box"><b>Create your first key</b><p class="note">A fleet key goes in the Authorization header of every API and MCP call.</p></div>'}
-<p class="note">"Last used" updates at most once a day.</p>`;
+<p class="note">"Last used" updates at most once a day.</p>${agentsBox(agents)}`;
 }
 
 // Connect once: paste a provider key a single time; fleet tests it (key-check.js), stores it encrypted (vault.js) and uses it
@@ -431,7 +437,7 @@ ${field('maxRam', 'Biggest pod: memory', 'GB', 'Bigger requests answer 400.')}
 <p class="note">Fleet doesn't bill you, so there is no money budget here: these caps keep your provider bills small. Fleet's own caps stay on top: 120 calls a minute and 300 pods a day per account.</p>`;
 }
 
-export function cabinetPage({ origin, login, section, keys, pods, calls = [], history = null, limits, connections = {}, canConnect = false, defaultProvider = null, prices, providers, newKey, error, saved, errorsOnly, notice, answer }) {
+export function cabinetPage({ origin, login, section, agents = [], keys, pods, calls = [], history = null, limits, connections = {}, canConnect = false, defaultProvider = null, prices, providers, newKey, error, saved, errorsOnly, notice, answer }) {
   const auto = !keys.length && !pods.length ? 'start' : 'overview';
   const id = SECTIONS.some(([s]) => s === section) ? section : auto;
   const title = SECTIONS.find(([s]) => s === id)[1];
@@ -441,7 +447,7 @@ export function cabinetPage({ origin, login, section, keys, pods, calls = [], hi
       : id === 'pods'
         ? podsSection(pods, history)
         : id === 'keys'
-          ? keysSection({ keys, newKey, error })
+          ? keysSection({ keys, newKey, error, notice, agents })
           : id === 'try'
             ? trySection(prices, providers, connections, defaultProvider)
             : id === 'providers'

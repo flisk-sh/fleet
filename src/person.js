@@ -14,19 +14,21 @@ const STOPS_PER_CALL = 30; // Cloudflare allows 50 outgoing calls a request; acc
 
 // Every table is kept by login. fleet_people says which logins are this account's: it can have more than one, after a new name.
 const MINE = 'login IN (SELECT login FROM fleet_people WHERE github_id = ?)';
-const TABLES = ['fleet_keys', 'fleet_provider_keys', 'fleet_pods', 'fleet_calls', 'fleet_limits', 'fleet_prefs'];
+const TABLES = ['fleet_keys', 'fleet_provider_keys', 'fleet_pods', 'fleet_calls', 'fleet_limits', 'fleet_prefs', 'fleet_grants', 'fleet_agent_keys', 'fleet_agent_starts'];
 const OPEN = `SELECT login, provider, ref FROM fleet_pods WHERE ${MINE} AND ref IS NOT NULL AND stopped IS NULL AND gone IS NULL ORDER BY n DESC`;
 
 async function read({ env, fetchImpl }, person) {
   await claimLogin(env, person, fetchImpl);
   const mine = async (sql) => (await env.DB.prepare(sql).bind(person.githubId).all()).results;
-  const [keys, providers, pods, calls, limits, prefs] = await Promise.all([
+  const [keys, providers, pods, calls, limits, prefs, agents, starts] = await Promise.all([
     mine(`SELECT name, hint, scope, created, last_used FROM fleet_keys WHERE ${MINE} ORDER BY created`),
     mine(`SELECT provider, created FROM fleet_provider_keys WHERE ${MINE} ORDER BY provider`),
     mine(`SELECT ref, provider, cpu, ram, price, started, stopped, gone, moved_from, failed_start FROM fleet_pods WHERE ${MINE} ORDER BY n`),
     mine(`SELECT at, kind, provider, ref, status, ms, error, detail, exit_code FROM fleet_calls WHERE ${MINE} ORDER BY n DESC LIMIT ${MAX_CALLS + 1}`),
     mine(`SELECT pods_per_day, max_cpu, max_ram, lifetime_min, updated FROM fleet_limits WHERE ${MINE}`),
     mine(`SELECT default_provider, updated FROM fleet_prefs WHERE ${MINE}`),
+    mine(`SELECT name, state, usd_day_micro, created, ends FROM fleet_grants WHERE ${MINE} ORDER BY created`),
+    mine(`SELECT ref, provider, cost_micro, started, ends, stopped FROM fleet_agent_starts WHERE ${MINE} ORDER BY started`),
   ]);
   return {
     fleet_keys: keys,
@@ -35,6 +37,8 @@ async function read({ env, fetchImpl }, person) {
     calls: calls.slice(0, MAX_CALLS),
     limits,
     default_provider: prefs,
+    agents_with_access: agents,
+    computers_started_by_agents: starts,
     not_in_this_file: ['The keys themselves.', ...(calls.length > MAX_CALLS ? [`Calls older than the last ${MAX_CALLS}.`] : [])],
   };
 }
@@ -48,11 +52,16 @@ async function remove({ env, fetchImpl, providers }, person, seconds) {
   const keys = Object.fromEntries(await Promise.all(logins.map(async ({ login }) => [login, await connectedKeys(env, login)])));
   const canStop = (pod) => Boolean(providers[pod.provider] && keys[pod.login]?.[pod.provider]);
 
+  // 0. End what agents may do, so none starts a computer meanwhile.
+  await db.prepare(`UPDATE fleet_grants SET state = 'ended' WHERE ${MINE}`).bind(id).run();
   // 1. Stop the computers. If one cannot be stopped, nothing is deleted. A demo pod is not a computer.
   const openPods = async () => (await rows(OPEN)).filter((p) => !providers[p.provider]?.demo);
   const results = await Promise.all((await openPods()).filter(canStop).slice(0, STOPS_PER_CALL).map((pod) =>
     stopPod(providers, keys[pod.login], pod.ref, { fetchImpl, record: (type, data) => recordPod(env, pod.login, type, data) })));
   if (!results.every((r) => r.status === 200)) throw new Error('a computer could not be stopped');
+  // A start that is not finished writes its rows after us. It has two minutes; then it was a start that failed.
+  const starting = await rows(`SELECT 1 FROM fleet_agent_starts WHERE ${MINE} AND ref IS NULL AND stopped IS NULL AND started > '${new Date((seconds - 120) * 1000).toISOString()}'`);
+  if (starting.length) return { status: 'in_progress', stays: [] };
   const left = await openPods();
   if (left.some(canStop)) return { status: 'in_progress', stays: [] }; // more than one round, or one started meanwhile
 

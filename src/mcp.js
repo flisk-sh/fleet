@@ -128,7 +128,7 @@ export async function handleMcp(message, providers, keys, ctx) {
     let out;
     // Same rule as the HTTP pod routes: a pod that is not yours does not exist. No ownership check in ctx means no access.
     if (POD_ID_TOOLS.has(params?.name) && !(await ctx?.owns?.(args.id))) out = { status: 404, error: 'no such pod' };
-    else if (params?.name === 'pod_create') out = await createPod(providers, keys, args, ctx);
+    else if (params?.name === 'pod_create') out = ctx?.start ? await ctx.start(args) : await createPod(providers, keys, args, ctx);
     else if (params?.name === 'pod_run') out = await runPod(providers, keys, args.id, args, ctx);
     else if (params?.name === 'pod_stop') out = await stopPod(providers, keys, args.id, ctx);
     else if (params?.name === 'pod_write_file') out = await writeFile(providers, keys, args.id, args, ctx);
@@ -140,7 +140,7 @@ export async function handleMcp(message, providers, keys, ctx) {
     else if (params?.name === 'provider_add') out = addProviderGuide(args).error ? { status: 400, error: addProviderGuide(args).error } : { status: 200, result: addProviderGuide(args) };
     else return fail(id, -32602, `unknown tool ${params?.name}`);
     const ok = out.status < 400;
-    const payload = ok ? out.pod || out.result : { error: out.error, failed: out.failed };
+    const payload = ok ? out.pod || out.result : { error: out.error, ...(out.code && { code: out.code }), failed: out.failed };
     return reply(id, { content: [{ type: 'text', text: JSON.stringify(payload) }], isError: !ok });
   }
   return fail(id, -32601, `unknown method ${method}`);

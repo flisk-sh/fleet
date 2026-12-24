@@ -12,7 +12,7 @@ const RULES = [
   [/(:\/\/[^/\s:@"']*:)(?!\$)[^@\s"']+(?=@)/g, '$1'],
   [/(\s(?:-u|--user)\s+["']?[^\s:"']+:)(?!\$)[^\s"']+/g, '$1'],
   // The forms keys have at GitHub, OpenAI and Anthropic, Slack, AWS, GitLab, npm, Linear, Google and Ship, and a JWT.
-  [/(?<![A-Za-z0-9])(?:gh[pousr]_|github_pat_|sk-|xox[abeprs]-|AKIA|glpat-|npm_(?!config)|lin_(?:api|oauth)_|AIza|ship_gh_)[\w-]{12,}/g, ''],
+  [/(?<![A-Za-z0-9])(?:gh[pousr]_|github_pat_|sk-|xox[abeprs]-|AKIA|glpat-|npm_(?!config)|lin_(?:api|oauth)_|AIza|ship_gh_|fleet_|fl[agd]_)[\w-]{12,}/g, ''],
   [/\beyJ[\w-]{8,}\.[\w-]+(?:\.[\w-]*)?/g, ''],
 ];
 const HIDDEN = '<hidden>';

@@ -82,6 +82,49 @@ CREATE TABLE IF NOT EXISTS fleet_prefs (
   updated TEXT NOT NULL
 );
 
+-- What a person allowed an agent (docs/adr/agent-access.md): one click makes a grant. Only hashes of its secrets are kept.
+CREATE TABLE IF NOT EXISTS fleet_grants (
+  id TEXT PRIMARY KEY,
+  login TEXT NOT NULL,           -- who approved, and whose provider account pays
+  github_id INTEGER NOT NULL,
+  request_hash TEXT NOT NULL UNIQUE, -- the link that was approved or denied; each works once
+  token_hash TEXT,               -- the grant token; NULL until the agent collected it
+  name TEXT NOT NULL,            -- what the agent calls itself: never checked
+  state TEXT NOT NULL,           -- approved, denied or ended
+  usd_day_micro INTEGER NOT NULL,-- the most it may cost a day, in millionths of a dollar
+  created TEXT NOT NULL,
+  ends TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS fleet_grants_token ON fleet_grants (token_hash);
+CREATE INDEX IF NOT EXISTS fleet_grants_login ON fleet_grants (login, created);
+CREATE TABLE IF NOT EXISTS fleet_agent_keys (
+  hash TEXT PRIMARY KEY,
+  id TEXT NOT NULL,
+  grant_id TEXT NOT NULL,
+  login TEXT NOT NULL,
+  name TEXT NOT NULL,
+  created TEXT NOT NULL,
+  expires TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS fleet_agent_keys_grant ON fleet_agent_keys (grant_id, created);
+CREATE INDEX IF NOT EXISTS fleet_agent_keys_login ON fleet_agent_keys (login);
+-- One row for each pod an agent started. The cost of its whole life is taken first and lowered when it stops.
+CREATE TABLE IF NOT EXISTS fleet_agent_starts (
+  id TEXT PRIMARY KEY,
+  grant_id TEXT NOT NULL,
+  key_id TEXT NOT NULL,
+  login TEXT NOT NULL,
+  ref TEXT,                      -- pod id cut at the first "~"; NULL while it starts or when the start failed
+  provider TEXT NOT NULL,
+  cost_micro INTEGER NOT NULL,
+  started TEXT NOT NULL,
+  ends TEXT NOT NULL,
+  stopped TEXT
+);
+CREATE INDEX IF NOT EXISTS fleet_agent_starts_grant ON fleet_agent_starts (grant_id, started);
+CREATE INDEX IF NOT EXISTS fleet_agent_starts_ref ON fleet_agent_starts (grant_id, ref);
+CREATE INDEX IF NOT EXISTS fleet_agent_starts_login ON fleet_agent_starts (login);
+
 -- Service JWTs (by jti) already used for a call that is not a read, so a copied one is refused. A row goes once the token has expired.
 CREATE TABLE IF NOT EXISTS fleet_service_tokens (
   jti TEXT PRIMARY KEY,

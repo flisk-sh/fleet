@@ -151,7 +151,7 @@ describe('OpenAPI document', () => {
       }
     }
     expect(Object.keys(doc.paths)).toContain('/v1/pods/{id}/public');
-    expect(ids.size).toBe(11);
+    expect(ids.size).toBe(17);
   });
 });
 

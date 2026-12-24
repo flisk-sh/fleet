@@ -139,17 +139,17 @@ export function e2bLike(domainName, meta) {
 
   async stop(key, id, { fetchImpl = fetch } = {}) {
     const { sandboxID } = unpack(id, domainName);
-    try {
-      await call(fetchImpl, `${API}/sandboxes/${encodeURIComponent(sandboxID)}`, { method: 'DELETE', headers: { 'x-api-key': key } });
-    } catch (e) {
-      if (e.status !== 404) throw e; // already gone
-    }
+    // A 404 goes up: stopPod calls it a success and notes that the provider did not know the pod.
+    await call(fetchImpl, `${API}/sandboxes/${encodeURIComponent(sandboxID)}`, { method: 'DELETE', headers: { 'x-api-key': key } });
   },
   ...meta,
   };
 }
 
 const e2b = e2bLike('e2b.app', {
+  // The timeout given at the start ends the sandbox, busy or not (docs.e2b.dev/sandbox), so an agent's budget holds (src/grants.js).
+  // A provider that counts idle minutes, or runs on somebody's own machine, must not have this mark.
+  hardStop: true,
   working: '2026-11-13', // real account run: start, run with env/cwd/timeout, files, timeout (exit 124), stop, stop again
   // The key test when someone connects: list one sandbox, which starts nothing and costs nothing.
   async checkKey(key, { fetchImpl = fetch } = {}) {

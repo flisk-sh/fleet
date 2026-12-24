@@ -56,6 +56,7 @@ export const openapiDocument = {
   tags: [
     { name: 'Health', description: 'Liveness for uptime probes.' },
     { name: 'Prices', description: 'The provider price table.' },
+    { name: 'Agent access', description: 'How an agent gets its own key with one click of a person.' },
     { name: 'Pods', description: 'Start, use and stop agent pods.' },
     { name: 'MCP', description: 'The same calls as an MCP server.' },
   ],
@@ -96,6 +97,45 @@ export const openapiDocument = {
           }),
         },
       }),
+    },
+    '/v1/link': {
+      post: operation({
+        operationId: 'askForAccess',
+        summary: 'Ask a person for access',
+        description: 'For an agent without a key. Returns a link that one person approves with a click, and a device_code to collect the grant with. Nothing is stored until somebody approves.',
+        tags: ['Agent access'],
+        security: [],
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { name: { type: 'string', description: 'What the agent calls itself, 1 to 40 characters.' }, for: { type: 'string', description: 'Only this GitHub name may approve.' }, days: { type: 'integer', minimum: 1, maximum: 30 }, usd_per_day: { type: 'integer', minimum: 1, maximum: 5 } } } } } },
+        responses: { 200: jsonResponse('Show verification_uri_complete and user_code to the person.', { type: 'object' }), 400: errorResponse('A bad name or limit.'), 429: errorResponse('Too many links from this address.') },
+      }),
+    },
+    '/v1/link/token': {
+      post: operation({
+        operationId: 'collectAccess',
+        summary: 'Collect the approved grant',
+        description: 'Ask every 10 seconds. Answers 400 with code authorization_pending, slow_down, access_denied or expired_token, or 200 with grant_token once.',
+        tags: ['Agent access'],
+        security: [],
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['device_code'], properties: { device_code: { type: 'string' } } } } } },
+        responses: { 200: jsonResponse('The grant token, who approved it and its limits.', { type: 'object' }), 400: errorResponse('Not approved yet, denied, or ended.') },
+      }),
+    },
+    '/v1/grant': {
+      get: operation({ operationId: 'getGrant', summary: 'What is left of a grant', description: 'With the grant token (flg_). Limits, money used today and open pods.', tags: ['Agent access'], responses: { 200: OK, 401: errorResponse('The grant has ended.') } }),
+      delete: operation({ operationId: 'endGrant', summary: 'End a grant', description: 'With the grant token (flg_). Ends every key made from it and stops its pods.', tags: ['Agent access'], responses: { 200: OK, 401: errorResponse('The grant has ended.') } }),
+    },
+    '/v1/agent-keys': {
+      post: operation({
+        operationId: 'createAgentKey',
+        summary: 'Make a key for work',
+        description: 'With the grant token (flg_). Returns a key (fla_) once. All keys of a grant share its budget, and a key makes no other key.',
+        tags: ['Agent access'],
+        requestBody: { required: false, content: { 'application/json': { schema: { type: 'object', properties: { name: { type: 'string' }, minutes: { type: 'integer', minimum: 1, maximum: 1440, default: 60 } } } } } },
+        responses: { 201: jsonResponse('The key, its id and when it ends.', { type: 'object' }), 401: errorResponse('The grant has ended.'), 429: errorResponse('Too many live keys, or too many made today.') },
+      }),
+    },
+    '/v1/agent-keys/{id}': {
+      delete: operation({ operationId: 'endAgentKey', summary: 'End a key', description: 'With the grant token, or with the key itself.', tags: ['Agent access'], parameters: [{ name: 'id', in: 'path', required: true, description: 'The id from POST /v1/agent-keys.', schema: { type: 'string' } }], responses: { 200: OK, 404: errorResponse('No such live key.') } }),
     },
     '/v1/pods': {
       get: operation({
