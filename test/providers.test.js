@@ -1,4 +1,4 @@
-import { runPod, stopPod } from '../src/route.js';
+import { createPod, runPod, stopPod } from '../src/route.js';
 import { describe, expect, test } from 'bun:test';
 import boat from '../src/providers/boat.js';
 import isorun, { baseFor } from '../src/providers/isorun.js';
@@ -105,10 +105,16 @@ describe('e2b', () => {
   };
   test('create keeps the envd token in the id', async () => {
     const f = fakeFetch([{ status: 201, body: { sandboxID: 'sb1', envdAccessToken: 'tok', domain: null } }]);
-    expect(await e2b.create('e2b_k', size, f)).toEqual({ id: 'sb1~tok~' });
+    expect(await e2b.create('e2b_k', size, f)).toEqual({ id: 'sb1~tok~', size: { cpu: 2, ram: 0.5 } });
     expect(f.calls[0].url).toBe('https://api.e2b.app/v2/sandboxes');
     expect(f.calls[0].headers['x-api-key']).toBe('e2b_k');
     expect(json(f.calls[0])).toEqual({ templateID: 'base', timeout: 3600 });
+  });
+  test('a pod is shown and priced with the memory that E2B gave, not the 4 GB that was asked for', async () => {
+    const f = fakeFetch([{ status: 201, body: { sandboxID: 'sb1', envdAccessToken: 'tok', cpuCount: 2, memoryMB: 1024 } }, { status: 201, body: { sandboxID: 'sb2', envdAccessToken: 'tok' } }]);
+    const start = async () => (await createPod({ e2b }, { e2b: 'e2b_k' }, { cpu: 2, ram: 4 }, f)).pod;
+    expect(await start()).toMatchObject({ cpu: 2, ram: 1, pricePerHour: 0.117 });
+    expect(await start()).toMatchObject({ cpu: 2, ram: 0.5, pricePerHour: 0.109 }); // 0.166 with 4 GB
   });
   test('run decodes Connect frames', async () => {
     const bytes = join(
