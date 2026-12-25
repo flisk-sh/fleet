@@ -360,6 +360,7 @@ export const openapiDocument = {
           ram: { type: 'number', minimum: 1, maximum: 64, default: 4, description: 'GB of memory.' },
           provider: { type: 'string', description: 'Use only this provider: a name from GET /v1/prices, e.g. daytona.' },
           order: { type: 'array', items: { type: 'string' }, description: 'Providers to try in this order.' },
+          os: { type: 'string', enum: ['linux', 'windows'], default: 'linux', description: 'windows starts a Windows pod (Daytona only, up to 4 vCPU and 16 GB). Its commands are PowerShell, and it costs more than Linux.' },
           public: { type: 'boolean', description: 'Ask for a pod that can later give a port a public URL and outlive the call.' },
         },
       },

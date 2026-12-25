@@ -8,13 +8,22 @@ export function parseSize(body = {}) {
   const ram = body.ram === undefined ? DEFAULT_SIZE.ram : Number(body.ram);
   if (!Number.isInteger(cpu) || cpu < 1 || cpu > 16) return { error: 'cpu must be a whole number from 1 to 16' };
   if (!Number.isFinite(ram) || ram < 1 || ram > 64) return { error: 'ram must be a number of GB from 1 to 64' };
+  const os = body.os ?? 'linux';
+  if (os !== 'linux' && os !== 'windows') return { error: 'os must be "linux" or "windows"' };
   // public: true asks for a pod that can later give a port a public URL and outlive the call (see publicUrl below).
   // Providers that cannot do that ignore it and start a normal pod.
-  return body.public === true ? { cpu, ram, public: true } : { cpu, ram };
+  return { cpu, ram, ...(body.public === true && { public: true }), ...(os === 'windows' && { os }) };
 }
 
 // keys: { boat: '...', e2b: '...' } — only providers the caller holds an account at.
-export function pickOrder(providers, keys, size, { provider, order } = {}) {
+export function pickOrder(all, keys, size, { provider, order } = {}) {
+  // A provider without Windows would start a Linux pod, so for Windows only the ones that have it count.
+  const able = Object.entries(all).filter(([, p]) => size.os !== 'windows' || p.windows);
+  const providers = Object.fromEntries(able);
+  if (size.os === 'windows') {
+    const other = [provider, ...(Array.isArray(order) ? order : [])].find((name) => all[name] && !providers[name]);
+    if (other) return { error: `${other} has no Windows pods. Providers that do: ${Object.keys(providers).join(', ') || 'none'}` };
+  }
   const have = Object.keys(providers).filter((name) => keys[name]);
   if (provider) {
     if (!providers[provider]) return { error: `unknown provider "${provider}". Known: ${Object.keys(providers).join(', ')}` };
@@ -89,14 +98,16 @@ async function runPodInner(providers, keys, id, body, ctx = {}) {
   if (!keys[ref.provider]) return { status: 400, error: `this pod runs on ${ref.provider}. Send your key in the ${providers[ref.provider].keyHeader} header` };
   const raw = typeof body?.command === 'string' ? body.command : '';
   if (!raw.trim()) return { status: 400, error: 'command is required' };
-  const wrapped = wrapCommand(raw, body);
+  const prov = providers[ref.provider];
+  const windows = prov.isWindows?.(ref.providerId) === true;
+  const wrapped = (windows ? wrapPowerShell : wrapCommand)(raw, body);
   if (wrapped.error) return { status: 400, error: wrapped.error };
-  const cap = providers[ref.provider].maxRunSeconds;
+  const cap = prov.maxRunSeconds;
   if (wrapped.timeout && cap && wrapped.timeout > cap) {
     return { status: 400, error: `${ref.provider} waits at most ${cap} s for one command; send timeout ${cap} or less, or split the command` };
   }
   try {
-    const out = await providers[ref.provider].run(keys[ref.provider], ref.providerId, wrapped.command, { ...ctx, timeout: wrapped.timeout ?? null });
+    const out = await prov[windows ? 'runWindows' : 'run'](keys[ref.provider], ref.providerId, wrapped.command, { ...ctx, timeout: wrapped.timeout ?? null });
     const exitCode = out.exitCode ?? null;
     const result = { stdout: out.stdout ?? '', stderr: out.stderr ?? '', exitCode };
     if (wrapped.timeout) result.timedOut = exitCode === 124;
@@ -152,29 +163,52 @@ async function publicUrlInner(providers, keys, id, body, ctx = {}) {
 export const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
 const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
+function badRunOptions({ env, cwd, timeout }) {
+  if (cwd !== undefined && (typeof cwd !== 'string' || !cwd.trim())) return 'cwd must be a path';
+  if (env !== undefined) {
+    if (!env || typeof env !== 'object' || Array.isArray(env)) return 'env must be an object of names to values';
+    const pairs = Object.entries(env);
+    if (pairs.length > 100) return 'env takes at most 100 variables';
+    for (const [k, v] of pairs) {
+      if (!ENV_NAME.test(k)) return `env name "${k}" is not a valid variable name`;
+      if (v === null || typeof v === 'object') return `env ${k} must be a string, number or boolean`;
+    }
+  }
+  if (timeout !== undefined) {
+    const secs = Number(timeout);
+    if (!Number.isInteger(secs) || secs < 1 || secs > 3600) return 'timeout must be a whole number of seconds from 1 to 3600';
+  }
+  return null;
+}
+
+// The same options for a Windows pod, as a PowerShell script. PowerShell also ends a quoted string at the curly quotes, so those
+// are doubled too. The provider keeps the time limit. The last line hands over the exit code of the last program that ran.
+const psq = (s) => `'${String(s).replace(/['\u2018-\u201B]/g, '$&$&')}'`;
+export function wrapPowerShell(command, body = {}) {
+  const bad = badRunOptions(body);
+  if (bad) return { error: bad };
+  const lines = ["$ProgressPreference = 'SilentlyContinue'"]; // else progress bars come back as XML in the output
+  if (body.cwd !== undefined) lines.push(`Set-Location -LiteralPath ${psq(body.cwd)} -ErrorAction Stop`);
+  for (const [k, v] of Object.entries(body.env ?? {})) lines.push(`$env:${k} = ${psq(v)}`);
+  lines.push(command, 'if ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }');
+  return { command: lines.join('\n'), timeout: body.timeout === undefined ? null : Number(body.timeout) };
+}
+
 // env (object of strings), cwd (path) and timeout (seconds, 1-3600) turn into one `sh -c` line.
 // A provider that runs the line in a shell and one that splits it into words both see the same command.
-export function wrapCommand(command, { env, cwd, timeout } = {}) {
+export function wrapCommand(command, body = {}) {
+  const { env, cwd, timeout } = body;
+  const bad = badRunOptions(body);
+  if (bad) return { error: bad };
   const parts = [];
   if (cwd !== undefined) {
-    if (typeof cwd !== 'string' || !cwd.trim()) return { error: 'cwd must be a path' };
     parts.push(`cd ${shq(cwd)}`);
   }
   if (env !== undefined) {
-    if (!env || typeof env !== 'object' || Array.isArray(env)) return { error: 'env must be an object of names to values' };
     const pairs = Object.entries(env);
-    if (pairs.length > 100) return { error: 'env takes at most 100 variables' };
-    for (const [k, v] of pairs) {
-      if (!ENV_NAME.test(k)) return { error: `env name "${k}" is not a valid variable name` };
-      if (v === null || typeof v === 'object') return { error: `env ${k} must be a string, number or boolean` };
-    }
     if (pairs.length) parts.push(`export ${pairs.map(([k, v]) => `${k}=${shq(v)}`).join(' ')}`);
   }
-  let secs = null;
-  if (timeout !== undefined) {
-    secs = Number(timeout);
-    if (!Number.isInteger(secs) || secs < 1 || secs > 3600) return { error: 'timeout must be a whole number of seconds from 1 to 3600' };
-  }
+  const secs = timeout === undefined ? null : Number(timeout);
   if (!parts.length && secs === null) return { command };
   const inner = parts.length ? `${parts.join(' && ')} || exit $?; ${command}` : command;
   if (secs === null) return { command: `sh -c ${shq(inner)}`, timeout: null };
@@ -211,6 +245,8 @@ async function writeFileInner(providers, keys, id, body, ctx = {}) {
   } else if (body.encoding === undefined || body.encoding === 'utf8') bytes = new TextEncoder().encode(body.content);
   else return { status: 400, error: 'encoding must be "utf8" or "base64"' };
   if (bytes.length > MAX_FILE_BYTES) return { status: 413, error: `file is ${bytes.length} bytes; fleet moves at most ${MAX_FILE_BYTES} bytes a call` };
+  const direct = await directFile(providers, keys, id, ctx, (prov, key, ref) => prov.putFile(key, ref, body.path, bytes, ctx));
+  if (direct) return direct.status === 200 ? { status: 200, result: { path: body.path, bytes: bytes.length } } : direct;
   const p = shPath(body.path);
   const command = `mkdir -p "$(dirname ${p})" && printf %s ${shq(toB64(bytes))} | base64 -d > ${p}`;
   const r = await runPodInner(providers, keys, id, { command }, ctx);
@@ -222,6 +258,9 @@ async function writeFileInner(providers, keys, id, body, ctx = {}) {
 async function readFileInner(providers, keys, id, body, ctx = {}) {
   const bad = checkPath(body?.path);
   if (bad) return { status: 400, error: bad };
+  const direct = await directFile(providers, keys, id, ctx, (prov, key, ref) => prov.getFile(key, ref, body.path, ctx));
+  if (direct?.bytes?.length > MAX_FILE_BYTES) return { status: 413, error: `file is ${direct.bytes.length} bytes, fleet reads at most ${MAX_FILE_BYTES}` };
+  if (direct) return direct.status === 200 ? fileAnswer(body.path, direct.bytes) : direct;
   const p = shPath(body.path);
   const command = `[ -f ${p} ] || { echo "no such file" >&2; exit 2; }; s=$(wc -c < ${p}); [ "$s" -le ${MAX_FILE_BYTES} ] || { echo "file is $s bytes, fleet reads at most ${MAX_FILE_BYTES}" >&2; exit 3; }; base64 < ${p}`;
   const r = await runPodInner(providers, keys, id, { command }, ctx);
@@ -236,10 +275,28 @@ async function readFileInner(providers, keys, id, body, ctx = {}) {
   } catch {
     return { status: 502, error: 'the pod did not answer with base64; is base64 installed in its image?' };
   }
+  return fileAnswer(body.path, bytes);
+}
+
+function fileAnswer(path, bytes) {
   try {
-    return { status: 200, result: { path: body.path, bytes: bytes.length, encoding: 'utf8', content: new TextDecoder('utf-8', { fatal: true }).decode(bytes) } };
+    return { status: 200, result: { path, bytes: bytes.length, encoding: 'utf8', content: new TextDecoder('utf-8', { fatal: true }).decode(bytes) } };
   } catch {
-    return { status: 200, result: { path: body.path, bytes: bytes.length, encoding: 'base64', content: toB64(bytes) } };
+    return { status: 200, result: { path, bytes: bytes.length, encoding: 'base64', content: toB64(bytes) } };
+  }
+}
+
+// A Windows pod has no sh and no base64 command, so its files go through the provider's own file calls. null: not a Windows pod.
+async function directFile(providers, keys, id, ctx, move) {
+  const ref = parsePodId(id, providers);
+  const prov = ref && providers[ref.provider];
+  if (!prov?.isWindows?.(ref.providerId) || !keys[ref.provider]) return null;
+  try {
+    return { status: 200, bytes: await move(prov, keys[ref.provider], ref.providerId) };
+  } catch (e) {
+    // Here a 404 can also be the file, so the pod is not marked as gone.
+    if (isGone(e)) return { status: 404, error: `no such file or pod: ${short(e)}` };
+    return { status: 502, error: `${ref.provider}: ${short(e)}` };
   }
 }
 

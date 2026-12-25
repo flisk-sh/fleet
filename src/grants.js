@@ -207,6 +207,7 @@ const CLEAR_NO = /^HTTP (?:400|401|402|403|429)\b/; // the provider said no: not
 export async function agentStart(env, { grant: g, keyId }, body, { providers, ctx, now = Date.now() }) {
   const no = (status, code, error) => ({ status, error, code });
   if (body?.public) return no(403, 'not_for_agents', 'an agent key cannot make a public pod');
+  if (body?.os !== undefined && body.os !== 'linux') return no(403, 'not_for_agents', 'an agent key starts Linux pods only');
   const { cpu, ram } = LIMITS.size;
   if (Number(body?.cpu ?? cpu) > cpu || Number(body?.ram ?? ram) > ram) return no(400, 'too_big', `an agent key starts pods of ${cpu} vCPU and ${ram} GB`);
   let limits, stored, preferred;
