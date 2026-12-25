@@ -98,6 +98,10 @@ export default {
         // An account in the EU region gets "Snapshot windows-large is not available in region eu" (seen live 2026-12-25), so it runs in the US.
         ...(isWindows(size) && { ttlMinutes: minutes, target: 'us' }),
       },
+    }).catch((e) => {
+      // Daytona counts Windows apart from Linux, and a new organisation has none (seen live 2026-12-25).
+      if (isWindows(size) && /not available to the organization/.test(e.message)) e.message += '. This Daytona account has no Windows quota yet: see https://app.daytona.io/dashboard/limits';
+      throw e;
     });
     if (!made?.id) throw new Error('Daytona returned no sandbox id');
     const { id } = made;

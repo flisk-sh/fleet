@@ -45,6 +45,11 @@ describe('starting a Windows pod', () => {
     expect(r.pod).toMatchObject({ id: ID, provider: 'daytona', pricePerHour: 0.804 });
     expect(json(f.calls[0])).toEqual({ snapshot: 'windows-large', autoStopInterval: 60, autoDeleteInterval: 0, ttlMinutes: 60, target: 'us' });
   });
+  test('an account without Windows quota hears where to look', async () => {
+    const f = fakeFetch([{ status: 403, body: { message: 'Region us is not available to the organization for class windows' } }]);
+    const r = await createPod(providers, keys, { os: 'windows' }, f);
+    expect(r.failed[0].error).toContain('has no Windows quota yet: see https://app.daytona.io/dashboard/limits');
+  });
   test('one that does not start is deleted', async () => {
     const f = fakeFetch([{ body: { id: 'd1', state: 'error', errorReason: 'quota' } }, { body: {} }]);
     expect((await createPod(providers, keys, { os: 'windows' }, f)).status).toBe(502);
