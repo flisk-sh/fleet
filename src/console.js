@@ -49,7 +49,7 @@ const CABINET_CSS = `
 .metrics span{color:var(--dim);font-size:13px}
 .bar{display:inline-block;height:10px;background:var(--green);vertical-align:middle}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:22px}
-input[type=text],input[type=password],input[type=number],select{font:14px/1.2 var(--mono);border:1px solid var(--ink);background:var(--card);color:var(--ink);padding:10px 12px;min-width:240px}
+input[type=text],input[type=password],input[type=number],textarea,select{font:14px/1.2 var(--mono);border:1px solid var(--ink);background:var(--card);color:var(--ink);padding:10px 12px;min-width:240px}
 input:disabled{opacity:.55}
 .box{border:1px solid var(--ink);background:var(--card);padding:16px;margin-top:22px}
 .box.inv{background:var(--night);color:var(--glow);border-color:var(--night)}
@@ -355,13 +355,17 @@ function trySection(prices, providers, connections = {}, defaultProvider = null)
       .join('');
   const pages = JSON.stringify(Object.fromEntries(Object.entries(providers).map(([k, v]) => [k, v.facts?.keyPage]).filter(([, url]) => url)));
   const conn = JSON.stringify(Object.keys(connections));
+  const able = Object.entries(providers).filter(([, p]) => p.windows);
+  const windows = JSON.stringify(able.map(([name]) => name));
+  const winPrice = able.length ? `, ${money(able[0][1].price({ cpu: 4, ram: 16, os: 'windows' }))} an hour` : '';
   // The picked provider's logo next to the list (an option cannot hold an image).
   const logos = JSON.stringify(Object.fromEntries(prices.map((p) => [p.provider, logoSvg(p.provider, p.label, 26)]))).replace(/</g, '\\u003c');
   return `<p class="note">Pick Demo to see the whole flow with no account: a simulated pod that fleet runs itself. Pick a provider to start one real pod on your own account, run one command, and stop it. Fleet times each step. A connected provider needs no key here. A key you paste goes to the provider for this one call and is not stored; tick the box to keep it in this browser only.</p>
 <form id="try" class="box" autocomplete="off">
 <div class="row" style="margin-top:0"><span id="plogo" aria-hidden="true" style="display:inline-flex"></span><label>Provider <select id="prov">${opts}</select></label><a id="getkey" class="note" style="margin:0" target="_blank" rel="noopener" href="#">Get a key</a></div>
 <div class="row"><input type="password" id="pkey" placeholder="Your provider API key" aria-label="Provider API key" style="flex:1"></div>
-<div class="row"><input type="text" id="cmd" value="uname -sr; nproc; free -m | head -2" aria-label="Command" style="flex:1"></div>
+<div class="row"><textarea id="cmd" rows="2" maxlength="4000" aria-label="Command" style="flex:1">uname -sr; nproc; free -m | head -2</textarea></div>
+<div class="row" id="winrow" hidden><label><input type="checkbox" id="win"> Windows, 4 vCPU and 16 GB${winPrice} (the command is PowerShell)</label></div>
 <div class="row"><label><input type="checkbox" id="remember"> Remember this key in this browser</label><button class="b inv" type="submit" id="go">Start pod</button></div>
 <p id="err" class="note" style="display:none"></p>
 </form>
@@ -380,7 +384,9 @@ function trySection(prices, providers, connections = {}, defaultProvider = null)
 <script>
 (()=>{const P=${pages};const C=${conn};const L=${logos};const $=(i)=>document.getElementById(i);
 const store=(()=>{try{return window.localStorage}catch{return null}})();
-const load=()=>{const v=$('prov').value;$('plogo').innerHTML=L[v]||'';const k=store&&store.getItem('fleet_try_'+v);$('pkey').value=k||'';$('remember').checked=!!k;$('getkey').href=P[v]||'#';$('getkey').style.display=P[v]?'':'none';$('pkey').disabled=v==='demo';$('pkey').placeholder=v==='demo'?'No key needed for the demo pod':C.includes(v)?'Connected: leave empty to use your saved key':'Your provider API key'};
+const W=${windows};const LIN=$('cmd').value,PS='Get-ComputerInfo OsName, OsVersion, CsNumberOfLogicalProcessors, CsTotalPhysicalMemory | Format-List';
+$('win').addEventListener('change',()=>{const on=$('win').checked,c=$('cmd');if(c.value===(on?LIN:PS))c.value=on?PS:LIN});
+const load=()=>{const v=$('prov').value;$('winrow').hidden=!W.includes(v);if(!W.includes(v)&&$('win').checked)$('win').click();$('plogo').innerHTML=L[v]||'';const k=store&&store.getItem('fleet_try_'+v);$('pkey').value=k||'';$('remember').checked=!!k;$('getkey').href=P[v]||'#';$('getkey').style.display=P[v]?'':'none';$('pkey').disabled=v==='demo';$('pkey').placeholder=v==='demo'?'No key needed for the demo pod':C.includes(v)?'Connected: leave empty to use your saved key':'Your provider API key'};
 if(!$('prov').querySelector('[selected]')&&C.length&&[...$('prov').options].some(o=>o.value===C[0]))$('prov').value=C[0];
 const label=()=>{const v=$('prov').value;$('go').textContent=v==='demo'?'Start demo pod':'Start '+(n=>n.endsWith(' pod')?n:n+' pod')($('prov').selectedOptions[0].textContent.split(' · ')[0])};
 $('prov').addEventListener('change',()=>{load();label()});load();label();
@@ -390,7 +396,7 @@ const isDemo=$('prov').value==='demo';$('pkey').disabled=isDemo;
 if(!key&&!isDemo&&!C.includes($('prov').value)){err.textContent='Paste your provider API key first, or connect this provider on the Providers page.';err.style.display='block';$('pkey').focus();return}
 try{if(store){if($('remember').checked)store.setItem('fleet_try_'+$('prov').value,key);else store.removeItem('fleet_try_'+$('prov').value)}}catch{}
 $('go').textContent='Starting…';$('go').disabled=true;$('out').style.display='none';$('waitt').textContent='Starting a pod on '+$('prov').selectedOptions[0].textContent.split(' · ')[0];$('wait').style.display='block';
-try{const r=await fetch('/console/try',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({provider:$('prov').value,key,command:$('cmd').value})});
+try{const r=await fetch('/console/try',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({provider:$('prov').value,key,command:$('cmd').value,os:$('win').checked?'windows':'linux'})});
 const d=await r.json();
 if(!r.ok){err.textContent=d.error+(d.failed?' — '+d.failed.map(f=>f.provider+': '+f.error).join('; '):'')+(d.createMs!=null?' (after '+s(d.createMs)+')':'');err.style.display='block'}
 else{$('tc').textContent=s(d.createMs);$('tr').textContent=s(d.runMs);$('ts').textContent=s(d.stopMs);$('tt').textContent=s(d.totalMs);

@@ -20,6 +20,7 @@ export function endpoints(origin) {
       body: [
         ['cpu', 'whole number, 1 to 16', '2'],
         ['ram', 'GB, 1 to 64', '4'],
+        ['os', 'linux, or windows (Daytona only, up to 4 vCPU and 16 GB; commands are PowerShell)', 'linux'],
         ['provider', 'a provider name from GET /v1/prices (daytona works today), or demo', 'none'],
         ['order', 'list of providers to try in this order', 'none'],
       ],

@@ -9,7 +9,7 @@ export const TOOLS = [
     name: 'pod_create',
     title: "Pod create",
     description:
-      'Start a pod (an isolated Linux machine for an agent) on the cheapest provider you sent a key for. Moves to the next provider if one fails. Returns the pod id.',
+      'Start a pod (an isolated Linux or Windows machine for an agent) on the cheapest provider you sent a key for. Moves to the next provider if one fails. Returns the pod id.',
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     inputSchema: {
       type: 'object',
@@ -17,13 +17,14 @@ export const TOOLS = [
         cpu: { type: 'integer', description: 'vCPUs, default 2' },
         ram: { type: 'number', description: 'GB of memory, default 4' },
         provider: { type: 'string', description: 'Use only this provider: a name from GET /v1/prices, e.g. daytona' },
+        os: { type: 'string', enum: ['linux', 'windows'], description: 'Default linux. windows works on Daytona and costs more; commands there are PowerShell' },
       },
     },
   },
   {
     name: 'pod_run',
     title: "Pod run",
-    description: 'Run one shell command in a pod. Returns stdout, stderr and the exit code (timedOut too when you set timeout).',
+    description: 'Run one shell command in a pod (PowerShell in a Windows pod). Returns stdout, stderr and the exit code (timedOut too when you set timeout).',
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     inputSchema: {
       type: 'object',

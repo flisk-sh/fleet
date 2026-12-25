@@ -144,11 +144,12 @@ async function tryPod(request, env, login, providers, fetchImpl, waitUntil = nul
   const command = String(body?.command || '').trim() || 'uname -sr; nproc; free -m | head -2';
   if (!providers[provider]) return json(400, { error: 'pick a provider' });
   if (!key) return json(400, { error: 'paste your provider API key, or connect this provider on the Providers page' });
-  if (command.length > 500) return json(400, { error: 'keep the command under 500 characters' });
+  if (command.length > 4000) return json(400, { error: 'keep the command under 4000 characters' });
+  const windows = body?.os === 'windows';
   const keys = { [provider]: key };
   const ctx = podCtx(env, login, fetchImpl, waitUntil);
   const t0 = Date.now();
-  const made = await createPod(providers, keys, { provider, cpu: 2, ram: 4 }, ctx);
+  const made = await createPod(providers, keys, windows ? { provider, os: 'windows', cpu: 4, ram: 16 } : { provider, cpu: 2, ram: 4 }, ctx);
   const createMs = Date.now() - t0;
   if (made.status !== 201) return json(made.status, { error: made.error, failed: made.failed, createMs });
   const t1 = Date.now();
@@ -563,7 +564,7 @@ async function handleCore(request, env = {}, opts = {}) {
     const body = await readJson(request);
     if (!body) return apiJson(400, { error: 'body is not JSON' });
     if (ctx.start) return apiOut(await ctx.start(body));
-    const def = body.provider === undefined && body.order === undefined ? await getDefaultProvider(env, login) : null;
+    const def = body.provider === undefined && body.order === undefined && body.os !== 'windows' ? await getDefaultProvider(env, login) : null;
     const reqBody = def && providers[def] && (providers[def].demo || keys[def]) ? { ...body, provider: def } : body;
     return apiOut(await createPod(providers, keys, reqBody, ctx));
   }
