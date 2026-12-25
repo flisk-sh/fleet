@@ -13,7 +13,7 @@ const b64u = (bytes) => Buffer.from(bytes).toString('base64url');
 const priv = {};
 const pubs = {};
 beforeAll(async () => {
-  for (const name of ['ship', 'learn', 'bot', 'connectors', 'chat-e2e']) {
+  for (const name of ['ship', 'platform', 'learn', 'bot', 'connectors', 'chat-e2e']) {
     const p = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);
     priv[name] = b64u(await crypto.subtle.exportKey('pkcs8', p.privateKey));
     pubs[`FS1_PUB_${name.toUpperCase().replace(/-/g, '_')}_${KID}`] = b64u(await crypto.subtle.exportKey('raw', p.publicKey));
@@ -39,6 +39,22 @@ describe('service JWTs on fleet', () => {
     expect((await (await go(e, 'ship', 'pod_run', 'POST', `/v1/pods/${id}/run`, { command: 'echo hi' })).json()).stdout).toBe('echo hi');
     expect((await (await go(e, 'ship', 'pod_list', 'GET', '/v1/pods')).json()).pods).toHaveLength(1);
     expect((await go(e, 'ship', 'pod_stop', 'DELETE', `/v1/pods/${id}`, undefined, { why: 'cleanup' })).status).toBe(200);
+  });
+
+  test('platform lists and stops a computer, and cannot start or use one', async () => {
+    const e = env();
+    await connectProvider(e, 'octo', 'fake', 'provider-key-1234');
+    const { id } = await (await go(e, 'ship', 'pod_create', 'POST', '/v1/pods', { provider: 'fake' })).json();
+    expect((await (await go(e, 'platform', 'pod_list', 'GET', '/v1/pods')).json()).pods).toMatchObject([{ id, status: 'running' }]);
+    const connections = await (await go(e, 'platform', 'connections', 'GET', '/v1/connections')).text();
+    expect(connections).toContain('fake');
+    expect(connections).not.toContain('provider-key-1234');
+    for (const [action, method, path, body] of [['pod_create', 'POST', '/v1/pods', { provider: 'fake' }], ['pod_run', 'POST', `/v1/pods/${id}/run`, { command: 'ls' }], ['pod_read_file', 'GET', `/v1/pods/${id}/files?path=a`], ['pod_share', 'POST', `/v1/pods/${id}/public`, {}], ['connect_provider', 'PUT', '/v1/connections/fake', { key: 'provider-key-9999' }], ['disconnect_provider', 'DELETE', '/v1/connections/fake']]) {
+      expect((await go(e, 'platform', action, method, path, body)).status).toBe(401);
+    }
+    expect((await go(e, 'platform', 'pod_stop', 'DELETE', `/v1/pods/${id}`, undefined, { login: 'mallory' })).status).toBe(404);
+    expect((await go(e, 'platform', 'pod_stop', 'DELETE', `/v1/pods/${id}`)).status).toBe(200);
+    expect((await (await go(e, 'platform', 'pod_list', 'GET', '/v1/pods')).json()).pods[0].status).toBe('stopped');
   });
 
   test("bot's computers use its owner's Daytona key, and nobody else gets it", async () => {
