@@ -58,7 +58,7 @@ export default {
   priceSource: 'https://www.daytona.io/pricing',
   windows: true,
   isWindows: (id) => id.startsWith(WIN),
-  note: 'Sizes 1/1, 2/4 or 4/8 (vCPU/GB), and Windows in 1/4, 2/8 or 4/16: fleet picks the smallest that fits. Output comes back as one stream.',
+  note: 'Sizes 1/1, 2/4 or 4/8 (vCPU/GB), and Windows (in the US) in 1/4, 2/8 or 4/16: fleet picks the smallest that fits. Output comes back as one stream.',
   price: (size) => {
     const s = snapshotFor(size);
     return s ? Math.round((s.cpu * (CPU_HOUR + (isWindows(size) ? WINDOWS_CPU_HOUR : 0)) + s.ram * GIB_HOUR) * 1000) / 1000 : null;
@@ -95,7 +95,8 @@ export default {
         autoStopInterval: minutes,
         autoDeleteInterval: 0,
         // The idle time starts again with every command. Windows costs much more, so its lifetime is also a hard end.
-        ...(isWindows(size) && { ttlMinutes: minutes }),
+        // An account in the EU region gets "Snapshot windows-large is not available in region eu" (seen live 2026-12-25), so it runs in the US.
+        ...(isWindows(size) && { ttlMinutes: minutes, target: 'us' }),
       },
     });
     if (!made?.id) throw new Error('Daytona returned no sandbox id');

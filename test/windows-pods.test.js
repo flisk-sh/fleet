@@ -43,7 +43,7 @@ describe('starting a Windows pod', () => {
     const f = fakeFetch([{ body: { id: 'd1', state: 'starting' } }, { body: { id: 'd1', state: 'started' } }]);
     const r = await createPod(providers, keys, { os: 'windows', cpu: 4, ram: 16 }, f);
     expect(r.pod).toMatchObject({ id: ID, provider: 'daytona', pricePerHour: 0.804 });
-    expect(json(f.calls[0])).toEqual({ snapshot: 'windows-large', autoStopInterval: 60, autoDeleteInterval: 0, ttlMinutes: 60 });
+    expect(json(f.calls[0])).toEqual({ snapshot: 'windows-large', autoStopInterval: 60, autoDeleteInterval: 0, ttlMinutes: 60, target: 'us' });
   });
   test('one that does not start is deleted', async () => {
     const f = fakeFetch([{ body: { id: 'd1', state: 'error', errorReason: 'quota' } }, { body: {} }]);
