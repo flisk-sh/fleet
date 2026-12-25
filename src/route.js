@@ -220,6 +220,7 @@ export function wrapCommand(command, body = {}) {
 }
 
 export const MAX_FILE_BYTES = 256 * 1024;
+const PART_BYTES = 90_000; // as base64 in one command: Linux takes at most 128 KB for one argument (seen live on E2B, 2026-12-25)
 const toB64 = (bytes) => {
   let bin = '';
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -248,10 +249,17 @@ async function writeFileInner(providers, keys, id, body, ctx = {}) {
   const direct = await directFile(providers, keys, id, ctx, (prov, key, ref) => prov.putFile(key, ref, body.path, bytes, ctx));
   if (direct) return direct.status === 200 ? { status: 200, result: { path: body.path, bytes: bytes.length } } : direct;
   const p = shPath(body.path);
-  const command = `mkdir -p "$(dirname ${p})" && printf %s ${shq(toB64(bytes))} | base64 -d > ${p}`;
-  const r = await runPodInner(providers, keys, id, { command }, ctx);
-  if (r.status !== 200) return r;
-  if (r.result.exitCode !== 0) return { status: 422, error: `could not write ${body.path}: ${(r.result.stderr || r.result.stdout).trim().slice(0, 300) || `exit code ${r.result.exitCode}`}` };
+  // A larger file goes in parts to a file beside it, so a part that fails never leaves half a file.
+  const parts = Math.max(1, Math.ceil(bytes.length / PART_BYTES)), beside = shPath(`${body.path}.fleet-part`);
+  for (let i = 0; i < parts; i++) {
+    const b64 = shq(toB64(bytes.subarray(i * PART_BYTES, (i + 1) * PART_BYTES)));
+    let command = `printf %s ${b64} | base64 -d ${i ? '>>' : '>'} ${parts > 1 ? beside : p}`;
+    if (i === 0) command = `mkdir -p "$(dirname ${p})" && ${command}`;
+    if (parts > 1 && i === parts - 1) command += ` && cat ${beside} > ${p} && rm ${beside}`;
+    const r = await runPodInner(providers, keys, id, { command }, ctx);
+    if (r.status !== 200) return r;
+    if (r.result.exitCode !== 0) return { status: 422, error: `could not write ${body.path}: ${(r.result.stderr || r.result.stdout).trim().slice(0, 300) || `exit code ${r.result.exitCode}`}` };
+  }
   return { status: 200, result: { path: body.path, bytes: bytes.length } };
 }
 

@@ -1,7 +1,7 @@
 // Run options and files are shell lines fleet builds on top of run(). These tests run those lines in a real sh,
 // in a temp folder that stands in for the pod, so a quoting mistake fails here and not on a user's pod.
 import { afterAll, describe, expect, test } from 'bun:test';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { handle } from '../src/index.js';
@@ -114,6 +114,14 @@ describe('files in a real shell', () => {
     expect([...readFileSync(join(dir, 'bin.dat'))]).toEqual([...bytes]);
     const r = await readFile(providers, keys, ID, { path: 'bin.dat' });
     expect(r.result).toMatchObject({ encoding: 'base64', content: b64, bytes: 5 });
+  });
+  test.each([[MAX_FILE_BYTES], [90_000], [90_001], [0]])('a file of %p bytes arrives whole, over an old one, with nothing left beside it', async (size) => {
+    const bytes = Uint8Array.from({ length: size }, (_, i) => (i * 7 + (i >> 8)) & 255);
+    writeFileSync(join(dir, 'whole.bin'), 'older and longer'.repeat(20_000));
+    const w = await writeFile(providers, keys, ID, { path: 'whole.bin', content: Buffer.from(bytes).toString('base64'), encoding: 'base64' });
+    expect(w).toEqual({ status: 200, result: { path: 'whole.bin', bytes: size } });
+    expect(Buffer.compare(readFileSync(join(dir, 'whole.bin')), Buffer.from(bytes))).toBe(0);
+    expect(existsSync(join(dir, 'whole.bin.fleet-part'))).toBe(false);
   });
   test('a path with spaces and quotes', async () => {
     const path = "my dir/it's here.txt";
