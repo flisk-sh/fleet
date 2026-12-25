@@ -487,7 +487,7 @@ async function handleCore(request, env = {}, opts = {}) {
   if (sent.startsWith('fla_') && !agent) return json(401, { error: 'this agent key has ended. Make a new one with your grant token: POST /v1/agent-keys', code: 'key_ended' });
   if (agent && Object.values(providers).some((p) => request.headers.has(p.keyHeader))) return json(400, { error: 'an agent key uses the account of the person who approved it. Leave the provider key header out', code: 'no_provider_headers' });
 
-  // A Flisk service (chat, ship, learn, bot, connectors) signs users in itself and calls the API for them with a signed JWT
+  // A Flisk service (chat, ship, platform, learn, bot, connectors) signs users in itself and calls the API for them with a signed JWT
   // (src/service-callers.js). The person comes from the token. Such a call is full access for that login and may also connect provider keys.
   const token = agent ? null : await tokenAccess(env, request, { path, origin });
   if (token?.refused) {
