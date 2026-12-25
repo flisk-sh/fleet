@@ -161,7 +161,7 @@ export function e2bLike(domainName, { gives, ...meta }) {
 const e2b = e2bLike('e2b.app', {
   // The base template's size, whatever is asked for. The price comparison counts with it (offerOf in src/route.js).
   gives: { cpu: 2, ram: 0.5 },
-  note: 'A computer has 512 MB of memory (E2B\'s base template), whatever is asked for. It is priced for that size, and picked after providers that give the size you ask for.',
+  note: 'A computer has 512 MB of memory (E2B\'s base template), whatever is asked for. The price is for that size, so you get less memory for it than at the others.',
   // The timeout given at the start ends the sandbox, busy or not (docs.e2b.dev/sandbox), so an agent's budget holds (src/grants.js).
   // A provider that counts idle minutes, or runs on somebody's own machine, must not have this mark.
   hardStop: true,

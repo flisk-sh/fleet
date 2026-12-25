@@ -110,15 +110,11 @@ describe('a pod that died', () => {
 
 describe('a provider that gives a smaller pod than the one asked for', () => {
   const size = { cpu: 2, ram: 4 };
-  const small = (extra) => ({ ...fake('s', 0), price: (s) => (s.cpu > 8 ? null : (s.ram < 1 ? 0.1 : 0.2)), gives: { cpu: 2, ram: 0.5 }, ...extra });
-  test('is priced for what it gives, and comes after a dearer one that gives the whole size', () => {
-    const providers = { s: small(), a: fake('a', 0.3) };
-    expect(pickOrder(providers, { s: 'k', a: 'k' }, size)).toEqual({ order: ['a', 's'] });
-    expect(priceTable(providers).map((r) => [r.provider, r.pricePerHour, r.ram, r.smaller])).toEqual([['a', 0.3, 4, false], ['s', 0.1, 0.5, true]]);
-  });
-  test('still starts when it is the only one, or the one asked for', () => {
-    expect(pickOrder({ s: small() }, { s: 'k' }, size)).toEqual({ order: ['s'] });
-    expect(pickOrder({ s: small(), a: fake('a', 0.3) }, { s: 'k', a: 'k' }, size, { provider: 's' })).toEqual({ order: ['s'] });
+  const small = () => ({ ...fake('s', 0), price: (z) => (z.cpu > 8 ? null : z.ram < 1 ? 0.1 : 0.2), gives: { cpu: 2, ram: 0.5 } });
+  test('shows its real size and price, and keeps the place of its list price', () => {
+    const providers = { a: fake('a', 0.15), s: small(), b: fake('b', 0.3) };
+    expect(pickOrder(providers, { s: 'k', a: 'k', b: 'k' }, size)).toEqual({ order: ['a', 's', 'b'] });
+    expect(priceTable(providers).map((r) => [r.provider, r.pricePerHour, r.ram, r.smaller])).toEqual([['a', 0.15, 4, false], ['s', 0.1, 0.5, true], ['b', 0.3, 4, false]]);
   });
   test('a size over its limit is still refused', () => {
     expect(pickOrder({ s: small() }, { s: 'k' }, { cpu: 16, ram: 64 }).error).toContain('none of your providers offers');

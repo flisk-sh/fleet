@@ -102,7 +102,7 @@ Send `X-Demo-Key: demo` (or `ttl=30` to make the pod die after 30 seconds) and f
 ## Limits to know
 
 - boat: fixed machine types (fleet picks the smallest that fits), needs a boat plan, machines in Europe only.
-- E2B: a pod always has 2 vCPU and 0.5 GB, because the size comes from the E2B template, not from the request. It is priced for that size, and picked after providers that give the whole size.
+- E2B: a pod always has 2 vCPU and 0.5 GB, because the size comes from the E2B template, not from the request. The shown price is for that size. The order in which Fleet tries providers still uses the list price of the size asked for.
 - Windows pods: send `"os": "windows"` (Daytona, up to 4 vCPU and 16 GB, about $0.80 an hour at that size). The Daytona account needs Windows quota (Limits in its dashboard); a new one has none. Commands are PowerShell. The pod runs in the US and ends at your lifetime limit even while it works.
 - Daytona: at most 4 vCPU and 8 GB a pod; output comes back as one stream, with no separate stderr.
 - Pods stop by themselves after about an hour on Isorun, E2B and Daytona if you forget them.
