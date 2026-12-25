@@ -55,7 +55,11 @@
     "endowment": "report",
     "workflow-pipe-to-shell": "report",
     "third-party-hosts": "report",
-    "shared-legal-pages": "report"
+    "shared-legal-pages": "report",
+    "said-untested": "report",
+    "browser-tests-run": "report",
+    "crawl-loop": "report",
+    "redundant-npm-install": "report"
   },
   "next_cta": {
     "rendered": {
