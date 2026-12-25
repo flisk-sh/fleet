@@ -94,9 +94,13 @@ What stays dangerous:
 - An E2B pod id holds that pod's own token, so the agent can reach the pod without Fleet until it ends.
 - A new container has no grant and asks again. Step 2 is for that.
 
+## Checked on a real pod, 2026-12-25
+
+- A person's approval, the agent's own keys, and the steps of Learn's lessons and labs on E2B pods.
+- **A busy E2B pod ends on time.** With both CPUs at full load it still answered 80 seconds before its 30 minutes were over, and was gone 28 seconds after.
+- The budget counts 4 GB of memory for a pod. E2B's base template has 512 MB, so an E2B pod costs about a third less than the budget says.
+
 ## Not checked yet
 
-- A run with a real person's approval and a real E2B pod.
 - Whether an address of an E2B pod is private in projects made before 2026-10-30. Fleet refuses `/public` to an agent, but in such a project the pod's own address may answer anybody who knows its id.
-- That a busy E2B pod ends on time. `hardStop` rests on E2B's documentation.
 - E2B's terms on use by automated agents through another service, before this opens to more people.

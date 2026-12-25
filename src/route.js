@@ -81,7 +81,8 @@ async function createPodInner(providers, keys, body, ctx = {}) {
   for (const name of picked.order) {
     try {
       const made = await providers[name].create(keys[name], size, ctx);
-      const pod = { id: podId(name, made.id), provider: name, cpu: size.cpu, ram: size.ram, pricePerHour: providers[name].price(size), failed };
+      const got = made.size ?? size; // some providers give another size than the one asked for: show and price what is there
+      const pod = { id: podId(name, made.id), provider: name, cpu: got.cpu, ram: got.ram, pricePerHour: providers[name].price(got), failed };
       await record(ctx, 'created', pod);
       return { status: 201, pod };
     } catch (e) {

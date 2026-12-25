@@ -60,7 +60,7 @@ export function readFrames(bytes) {
 }
 
 // Any E2B-compatible gateway (E2B's own, Anona's) speaks the same API on api.<domain> and <port>-<id>.<domain>.
-export function e2bLike(domainName, meta) {
+export function e2bLike(domainName, { baseMemoryMB, ...meta }) {
   const API = `https://api.${domainName}`;
   return {
   e2bDomain: domainName,
@@ -105,7 +105,10 @@ export function e2bLike(domainName, meta) {
       }
     } else made = await make(body);
     if (!made?.sandboxID) throw new Error('E2B returned no sandbox id');
-    return { id: pack(made.sandboxID, made.envdAccessToken, made.domain, wakes) };
+    // What the sandbox really has. E2B gives its base template's 512 MB, whatever memory fleet was asked for (a pod asked for with 4 GB had 473 MB,
+    // seen live 2026-12-25). An answer without the size is from an older API.
+    const memoryMB = made.memoryMB ?? baseMemoryMB, cpu = made.cpuCount ?? size.cpu;
+    return { id: pack(made.sandboxID, made.envdAccessToken, made.domain, wakes), ...(memoryMB && { size: { cpu, ram: memoryMB / 1024 } }) };
   },
 
   async run(key, id, command, { fetchImpl = fetch } = {}) {
@@ -155,6 +158,8 @@ export function e2bLike(domainName, meta) {
 }
 
 const e2b = e2bLike('e2b.app', {
+  baseMemoryMB: 512,
+  note: 'A computer has 512 MB of memory (E2B\'s base template), whatever is asked for. Up to 8 vCPU on the free tier.',
   // The timeout given at the start ends the sandbox, busy or not (docs.e2b.dev/sandbox), so an agent's budget holds (src/grants.js).
   // A provider that counts idle minutes, or runs on somebody's own machine, must not have this mark.
   hardStop: true,
