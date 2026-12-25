@@ -748,7 +748,8 @@ describe('price table order', () => {
     expect(firstBlocked).toBeGreaterThan(0);
     expect(table.slice(firstBlocked).every((r) => r.status === 'blocked')).toBe(true);
     expect(table[0].status).not.toBe('blocked');
-    const usable = table.slice(0, firstBlocked).map((r) => r.pricePerHour);
+    expect(table.find((r) => r.provider === 'e2b')).toMatchObject({ cpu: 2, ram: 0.5, smaller: true, pricePerHour: 0.109 });
+    const usable = table.slice(0, firstBlocked).filter((r) => !r.smaller).map((r) => r.pricePerHour);
     expect(usable).toEqual([...usable].sort((a, b) => a - b));
   });
 });
