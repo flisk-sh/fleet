@@ -1,6 +1,6 @@
 // The header on these pages is FLISK_BAR (page.js), which loads https://flisk.si/assets/bar.js: no second tag here.
 // The cabinet: same layout as inference.flisk.si's console (sidebar, title with a beta tag, ruled tables), in black and white.
-import { CSS, esc, FONTS, FLISK_BAR, statusTag } from './page.js';
+import { CSS, esc, FONTS, FLISK_BAR, smallerTag, statusTag } from './page.js';
 import { logoSvg, providerTag } from './logos.js';
 import { tidyError } from './providers/http.js';
 import { PROVIDERS } from './providers/index.js';
@@ -316,7 +316,7 @@ function providersSection(prices, providers, { connections = {}, canConnect = fa
       const said = answer?.provider === p.provider ? `<p class="ans${answer.ok ? ' ok' : ''}" role="status">${esc(answer.text)}</p>` : '';
       const biggest = [p.facts.maxCpu ? `${p.facts.maxCpu} vCPU` : '', p.facts.maxRam ? `${p.facts.maxRam} GB` : ''].filter(Boolean).join(' · ') || '—';
       return `<article class="pcard" id="p-${esc(p.provider)}" data-tags="all ${tags(p)}" data-text="${esc(`${p.label} ${p.facts.blurb || ''} ${(p.facts.badges || []).join(' ')}`.toLowerCase())}">
-<div class="ph">${logoSvg(p.provider, p.label, 34)}<b>${esc(p.label)}</b><span class="pp">${p.pricePerHour === 0 ? 'Free' : `${money(p.pricePerHour)}<small>/h</small>`}</span></div>
+<div class="ph">${logoSvg(p.provider, p.label, 34)}<b>${esc(p.label)}</b><span class="pp">${p.pricePerHour === 0 ? 'Free' : `${money(p.pricePerHour)}<small>/h</small>`}${smallerTag(p)}</span></div>
 <div>${statusTag(p)}</div>
 <p>${esc(p.facts.blurb || p.note)}</p>
 ${p.status === 'working' ? '' : `<p class="soon">${p.status === 'blocked' ? `${esc(p.blocker)} It is built from ${esc(p.label)}'s docs and passes tests against fake replies.` : (p.untestedNote ? esc(p.untestedNote) : `Built from ${esc(p.label)}'s public docs and passes tests against fake replies, so it should work. It waits for a test on a real account.`)} Fleet still routes to it if you connect a key. <a href="${esc(p.help)}" target="_blank" rel="noopener">${p.status === 'blocked' ? 'Follow it' : 'Help test it'}</a>.</p>`}
@@ -331,7 +331,7 @@ ${said}${connectBox(p, connections[p.provider], canConnect)}
 <nav class="filters" aria-label="Filter providers">${FILTERS.map(([id, label, f], i) => `<button type="button" data-f="${id}"${i ? '' : ' class="on"'}><span>${esc(label)}</span><span class="c">${list.filter(f).length}</span></button>`).join('')}</nav>
 <div class="pgrid" id="pgrid">${cards}<p class="note" id="none" hidden>No provider matches. Clear the search.</p></div>
 </div>
-<p class="note">List prices for 2 vCPU and 4 GB, per hour, from each provider's own page. Providers don't offer "sign in with" for other apps, so connect once: press Connect with extension if you have the Flisk Connect extension, or make a key on the provider's site and paste it here. Fleet keeps it encrypted and your agent then only needs its fleet key. You can still send a key in a header instead; header keys are never stored. Compare a whole month on the <a href="/pricing">pricing page</a>.</p>
+<p class="note">List prices for 2 vCPU and 4 GB (or the size shown), per hour, from each provider's own page. Providers don't offer "sign in with" for other apps, so connect once: press Connect with extension if you have the Flisk Connect extension, or make a key on the provider's site and paste it here. Fleet keeps it encrypted and your agent then only needs its fleet key. You can still send a key in a header instead; header keys are never stored. Compare a whole month on the <a href="/pricing">pricing page</a>.</p>
 <script>
 (()=>{const ok=new Set();const ask=(b)=>window.postMessage({type:'flisk-connect:request',provider:b.dataset.ext},location.origin);
 addEventListener('message',(e)=>{if(e.source!==window||e.origin!==location.origin||!e.data)return;const d=e.data;
@@ -351,7 +351,7 @@ function trySection(prices, providers, connections = {}, defaultProvider = null)
     (demo ? `<option value="${esc(demo[0])}">Demo · simulated, no account needed</option>` : '') +
     prices
       .filter((p) => p.pricePerHour !== null)
-      .map((p) => `<option value="${esc(p.provider)}"${p.provider === defaultProvider ? ' selected' : ''}>${esc(p.label)} · ${p.pricePerHour === 0 ? 'free' : `${money(p.pricePerHour)} an hour`}${p.status === 'working' ? '' : ` · ${esc(String(p.stateLabel || 'untested').toLowerCase())}`}</option>`)
+      .map((p) => `<option value="${esc(p.provider)}"${p.provider === defaultProvider ? ' selected' : ''}>${esc(p.label)} · ${p.pricePerHour === 0 ? 'free' : `${money(p.pricePerHour)} an hour`}${p.smaller ? ` for ${p.cpu} vCPU and ${p.ram} GB` : ''}${p.status === 'working' ? '' : ` · ${esc(String(p.stateLabel || 'untested').toLowerCase())}`}</option>`)
       .join('');
   const pages = JSON.stringify(Object.fromEntries(Object.entries(providers).map(([k, v]) => [k, v.facts?.keyPage]).filter(([, url]) => url)));
   const conn = JSON.stringify(Object.keys(connections));

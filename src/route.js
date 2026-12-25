@@ -15,6 +15,16 @@ export function parseSize(body = {}) {
   return { cpu, ram, ...(body.public === true && { public: true }), ...(os === 'windows' && { os }) };
 }
 
+// What a provider would really start for a size, and its price an hour. One that always gives the same size (`gives` in its file)
+// is priced for that one, and `smaller` says that it is less than what was asked for.
+export function offerOf(p, size) {
+  const got = p.gives ?? size;
+  // A size that the provider's own rules refuse stays refused: nobody who asks for 16 vCPU wants a small pod instead.
+  return { cpu: got.cpu, ram: got.ram, price: p.price(size) === null ? null : p.price({ ...size, ...got }), smaller: got.cpu < size.cpu || got.ram < size.ram };
+}
+// Cheapest first, but a smaller pod is not a cheaper one: it comes after every provider that gives the whole size.
+const byOffer = (a, b) => a.smaller - b.smaller || (a.price ?? Infinity) - (b.price ?? Infinity);
+
 // keys: { boat: '...', e2b: '...' } — only providers the caller holds an account at.
 export function pickOrder(all, keys, size, { provider, order } = {}) {
   // A provider without Windows would start a Linux pod, so for Windows only the ones that have it count.
@@ -42,9 +52,9 @@ export function pickOrder(all, keys, size, { provider, order } = {}) {
     return { order: usable };
   }
   const priced = have
-    .map((name) => ({ name, price: providers[name].price(size) }))
+    .map((name) => ({ name, ...offerOf(providers[name], size) }))
     .filter((p) => p.price !== null)
-    .sort((a, b) => a.price - b.price || a.name.localeCompare(b.name));
+    .sort((a, b) => byOffer(a, b) || a.name.localeCompare(b.name));
   if (!priced.length) return { error: `none of your providers offers ${size.cpu} vCPU / ${size.ram} GB` };
   return { order: priced.map((p) => p.name) };
 }
@@ -351,7 +361,8 @@ export function providerState(p) {
 export function priceTable(providers, size = DEFAULT_SIZE) {
   return Object.entries(providers)
     .filter(([, p]) => !p.demo)
-    .map(([name, p]) => ({ provider: name, label: p.label, pricePerHour: p.price(size), maxRunSeconds: p.maxRunSeconds ?? null, note: p.note || '', untestedNote: p.untestedNote || '', source: p.priceSource, keyHeader: p.keyHeader, ...providerState(p) }))
+    .map(([name, p]) => ({ name, p, state: providerState(p), ...offerOf(p, size) }))
     // Providers nobody can start today (card, down, invitation) go last, so the first entry is one you can use.
-    .sort((a, b) => (a.status === 'blocked') - (b.status === 'blocked') || (a.pricePerHour ?? Infinity) - (b.pricePerHour ?? Infinity));
+    .sort((a, b) => (a.state.status === 'blocked') - (b.state.status === 'blocked') || byOffer(a, b))
+    .map(({ name, p, state, cpu, ram, price, smaller }) => ({ provider: name, label: p.label, cpu, ram, smaller, pricePerHour: price, maxRunSeconds: p.maxRunSeconds ?? null, note: p.note || '', untestedNote: p.untestedNote || '', source: p.priceSource, keyHeader: p.keyHeader, ...state }));
 }

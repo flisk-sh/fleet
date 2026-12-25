@@ -83,7 +83,7 @@ export const openapiDocument = {
         operationId: 'listPrices',
         summary: 'List provider prices',
         description:
-          'The provider price table fleet routes by: each provider label, the header for its key, its price per hour for the default size and its state. Public: needs no key, and allows cross-origin reads.',
+          'The provider price table fleet routes by: each provider label, the header for its key, its price per hour for the default size, the cpu and ram it really gives (smaller is true when that is less) and its state. Public: needs no key, and allows cross-origin reads.',
         tags: ['Prices'],
         security: [],
         responses: {

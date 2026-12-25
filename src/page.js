@@ -245,10 +245,13 @@ ${COPY_JS.replace("'Copy failed'", `'${s.copyFailed || 'Copy failed'}'`).replace
 
 const money = (n, lang = 'en') => (n === null || n === undefined ? STR[lang].notOffered : `$${n.toFixed(3)}`);
 
+// The real size, where a provider gives less than what the table is about.
+export const smallerTag = (p) => (p.smaller && p.pricePerHour !== null ? ` <small>${p.cpu} vCPU · ${p.ram} GB</small>` : '');
+
 // The four lanes the pictures show: the cheapest provider that is not working fails, a working one starts the pod,
 // so the example never claims a start on a provider fleet has not run for real.
 export function exampleLanes(prices) {
-  const offered = prices.filter((p) => p.pricePerHour !== null);
+  const offered = prices.filter((p) => p.pricePerHour !== null && !p.smaller);
   const win = offered.find((p) => p.status === 'working');
   if (!win) return offered.slice(0, 4);
   const fail = offered.find((p) => p !== win);
@@ -309,7 +312,7 @@ export function homePage({ origin, prices, size, lang = 'en' }) {
   const rows = ordered
     .map((p, i) => {
       const slot = p.status === 'blocked' || p.pricePerHour === null ? '' : i === 0 ? `<span class="first">${s.first}</span>` : i + 1;
-      return `<tr><td><span style="display:inline-flex;align-items:center;gap:10px">${logoSvg(p.provider, p.label, 22)}${esc(p.label)}</span></td><td>${statusTag(p, lang)}</td><td class="n">${money(p.pricePerHour, lang)}</td><td>${slot}</td><td>${esc(p.note)}</td></tr>`;
+      return `<tr><td><span style="display:inline-flex;align-items:center;gap:10px">${logoSvg(p.provider, p.label, 22)}${esc(p.label)}</span></td><td>${statusTag(p, lang)}</td><td class="n">${money(p.pricePerHour, lang)}${smallerTag(p)}</td><td>${slot}</td><td>${esc(p.note)}</td></tr>`;
     })
     .join('');
   return shell(

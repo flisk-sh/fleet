@@ -108,6 +108,23 @@ describe('a pod that died', () => {
   });
 });
 
+describe('a provider that gives a smaller pod than the one asked for', () => {
+  const size = { cpu: 2, ram: 4 };
+  const small = (extra) => ({ ...fake('s', 0), price: (s) => (s.cpu > 8 ? null : (s.ram < 1 ? 0.1 : 0.2)), gives: { cpu: 2, ram: 0.5 }, ...extra });
+  test('is priced for what it gives, and comes after a dearer one that gives the whole size', () => {
+    const providers = { s: small(), a: fake('a', 0.3) };
+    expect(pickOrder(providers, { s: 'k', a: 'k' }, size)).toEqual({ order: ['a', 's'] });
+    expect(priceTable(providers).map((r) => [r.provider, r.pricePerHour, r.ram, r.smaller])).toEqual([['a', 0.3, 4, false], ['s', 0.1, 0.5, true]]);
+  });
+  test('still starts when it is the only one, or the one asked for', () => {
+    expect(pickOrder({ s: small() }, { s: 'k' }, size)).toEqual({ order: ['s'] });
+    expect(pickOrder({ s: small(), a: fake('a', 0.3) }, { s: 'k', a: 'k' }, size, { provider: 's' })).toEqual({ order: ['s'] });
+  });
+  test('a size over its limit is still refused', () => {
+    expect(pickOrder({ s: small() }, { s: 'k' }, { cpu: 16, ram: 64 }).error).toContain('none of your providers offers');
+  });
+});
+
 test('price table is sorted, not-offered last', () => {
   const t = priceTable({ a: fake('a', 0.1), d: fake('d', null), b: fake('b', 0.02) });
   expect(t.map((p) => p.provider)).toEqual(['b', 'a', 'd']);

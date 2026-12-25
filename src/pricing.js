@@ -2,6 +2,7 @@
 // Prices and plan rules come from each provider's own page (see providers/*.js facts). Free credits are not counted.
 import { esc } from './page.js';
 import { logoSvg } from './logos.js';
+import { offerOf } from './route.js';
 
 export const SIZES = [
   { cpu: 1, ram: 1 },
@@ -29,7 +30,7 @@ export function pricingData(providers) {
       blocked: p.blocked ? p.blocked.kind : null,
       working: p.working || null, // date of the first real-account run; null = untested or blocked
       source: p.priceSource,
-      hourly: SIZES.map((s) => p.price(s)),
+      hourly: SIZES.map((s) => { const o = offerOf(p, s); return o.smaller ? null : o.price; }), // a smaller pod is not this size
       minimum: p.facts.minimum || 0,
       session: p.facts.session,
       concurrent: p.facts.concurrent,
@@ -70,7 +71,7 @@ export function pricingPage(origin, providers, shellFn) {
 <ul class="rules">
 <li>Hours × the provider's list price per hour for that size, billed per second.</li>
 <li>boat bills at least its $20-a-month plan, which includes $20 of machine time.</li>
-<li>E2B's free tier allows 1-hour sessions and 10 pods at once; longer or more need its $150-a-month Pro plan, which is added.</li>
+<li>E2B's pods always have 2 vCPU and 0.5 GB of memory, whatever is asked for, so they are not in these sizes. They cost $0.109 an hour.</li>
 <li>Daytona allows at most 4 vCPU and 8 GB a pod; a new account has 10 vCPU across all pods at once.</li>
 <li>Free credits (Daytona $200, E2B $100, Isorun $50) are not taken off. Prices as read from each provider's page on 12 Nov 2026.</li>
 </ul>

@@ -3,6 +3,7 @@
 // Prices come from the provider adapters (each provider's own price page). Speed and success come from fleet's own
 // usage log (the calls table), summed over every account for the last 30 days. No login or pod id leaves the server.
 import { logoSvg } from './logos.js';
+import { offerOf } from './route.js';
 import { esc, FLISK_BAR, FLISK_SANS } from './page.js';
 import { headTags, PAGES, SKIP_CSS, SKIP_LINK } from './seo.js';
 import { REFERENCE, REFERENCE_TIERS, scenarios } from './reference.js';
@@ -89,7 +90,7 @@ export function podlyticsData(providers, stats = {}) {
       billing: p.facts.billing || '',
       credit: p.facts.credit || '',
       minimum: p.facts.minimum || 0,
-      hourly: PL_SIZES.map((s) => p.price(s)),
+      hourly: PL_SIZES.map((s) => { const o = offerOf(p, s); return o.smaller ? null : o.price; }), // a smaller pod is not this size
       stats: stats[id] || {},
       ref: refOf(id, p),
     }));
