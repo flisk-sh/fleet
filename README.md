@@ -56,6 +56,8 @@ curl -X POST https://fleet.flisk.si/v1/pods \
 
 ## MCP
 
+<a href="https://mcps.flisk.si/#fleet"><img width="380" height="200" src="https://mcps.flisk.si/card/fleet.svg" alt="Fleet MCP server"></a>
+
 `POST /mcp` is an MCP server with seven tools: `pod_create`, `pod_run`, `pod_write_file`, `pod_read_file`, `pod_list`, `pod_stop`, and `provider_add` (how to add your provider, with a starter adapter; see [Add a provider](#add-a-provider)).
 
 The tools carry MCP annotations: `pod_list`, `pod_read_file` and `provider_add` are `readOnlyHint`, `pod_stop` is `destructiveHint`, `pod_create` and `pod_run` are `openWorldHint`. A fleet key made as **Read-only** in the Console sees only `pod_list`, `pod_read_file` and `provider_add`, gets an error from the other tools, and can list pods and read their files and history over HTTP. Other pod requests get 403. A database made before this needs `ALTER TABLE fleet_keys ADD COLUMN scope TEXT NOT NULL DEFAULT 'full';` once (`wrangler d1 execute flisk-inference --remote`) before read-only keys can be made.
