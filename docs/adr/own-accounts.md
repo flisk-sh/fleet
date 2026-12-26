@@ -6,8 +6,9 @@
 ## In short
 
 - A pod runs on the person's own account at a sandbox provider. They pay the provider, and Fleet adds nothing.
-- Flisk pays for no pods. What Flisk gives for free is a little of its AI model, and [Inference](https://github.com/flisk-sh/flisk-inference/blob/main/docs/adr/0006-own-account-first-and-a-little-free-model.md) decides how much.
-- This holds for every app that opens a pod through Fleet, such as Learn and Chat. An app does not decide it for itself.
+- Flisk pays for no person's pods. What Flisk gives for free is a little of its AI model, and [Inference](https://github.com/flisk-sh/flisk-inference/blob/main/docs/adr/0006-own-account-first-and-a-little-free-model.md) decides how much.
+- This holds for every app that opens a pod for a person through Fleet, such as Learn and Chat. An app does not decide it for itself.
+- **One exception, which exists already:** Flisk Bot works for no person who could connect an account. Its pods run on the Daytona account that its owner connected (`BOT_OWNER`, `ownKeys` in `src/service-callers.js`). Only a call that the bot signed gets that key, so nobody else can use the account.
 
 ## Context
 
@@ -25,7 +26,7 @@ A computer paid by Flisk is rejected because the budget is $0. What a stranger r
 
 ## Consequences
 
-- Good: nobody can spend Flisk's money on computers.
+- Good: a person cannot start a computer on Flisk's money.
 - Good: E2B gives a new account $100 once and asked for no card when we last looked, so a first computer normally costs a person nothing.
 - Bad: a beginner has to open an account and paste a key before the first command. We do not know how many people stop there.
 - Nothing changes in the code, the keys or the limits.
