@@ -13,7 +13,8 @@
     const names = rows.map((r) => $('b', r).textContent), results = rows.map((r) => $('.r', r));
     const path = (cls = '') => { const p = document.createElementNS(NS, 'path'); p.setAttribute('class', cls); svg.append(p); return p; };
     const line = path(), wires = rows.map(() => path());
-    let mark = null, visible = true, run = 0, taken = false;
+    let mark = null, run = 0, taken = false;
+    const view = { on: true }, resting = () => document.hidden || !view.on;
     const down = new Set(rows.flatMap((r, i) => (r.classList.contains('bad') ? [i] : [])));
 
     const draw = () => {
@@ -68,7 +69,7 @@
       if (calm.matches) return settle();
       if (taken) return once(live);
       for (let round = 0; round < 12 && live(); round++) {
-        while ((!visible || document.hidden) && live()) await wait(400);
+        while (resting() && live()) await wait(400);
         if (!live()) return;
         const fails = Math.min([1, 2, 0, 3][round % 4], rows.length - 1);
         down.clear(); for (let i = 0; i < fails; i++) down.add(i);
@@ -78,12 +79,12 @@
     rows.forEach((r, i) => r.addEventListener('click', () => {
       // the first tap starts from what the page shows, not from what the running round still plans
       if (!taken) { taken = true; down.clear(); rows.forEach((x, k) => x.classList.contains('bad') && down.add(k)); }
-      say.setAttribute('aria-live', 'polite'); down.has(i) ? down.delete(i) : down.add(i); play();
+      say.setAttribute('aria-live', 'polite'); down.has(i) ? down.delete(i) : down.add(i); void play();
     }));
-    box.addEventListener('click', play);
-    new IntersectionObserver((all) => { visible = all.at(-1).isIntersecting; }).observe(stage);
-    new ResizeObserver(draw).observe(stage); document.fonts?.ready.then(draw);
-    draw(); settle(); play();
+    box.addEventListener('click', () => void play());
+    new IntersectionObserver((all) => { view.on = all.at(-1).isIntersecting; }).observe(stage);
+    new ResizeObserver(draw).observe(stage); void document.fonts?.ready.then(draw);
+    draw(); settle(); void play();
 
     // The solid mark is 150 KB of script, so it comes after the page and never for somebody who saves data.
     const load = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
@@ -96,7 +97,7 @@
         if (mark) box.classList.add('live'); else canvas.remove();
       } catch { /* the flat mark stays */ }
     };
-    if (document.readyState === 'complete') solid(); else addEventListener('load', solid);
+    if (document.readyState === 'complete') void solid(); else addEventListener('load', () => void solid());
   }
 
   // ---- the race, at its real speed
