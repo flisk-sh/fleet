@@ -70,7 +70,7 @@ test('Escape and a click outside close the menu and return focus to the summary'
 });
 
 test('a click on a language is kept for every flisk.si site, any other click is not', () => {
-  const js = langPicker('en').match(/<script>([\s\S]*?)<\/script>/)[1];
+  const js = langPicker('en').split('<script>')[1].split('</script>')[0];
   const listeners = {}, written = [];
   const doc = { querySelector: () => ({ open: false }), addEventListener: (type, fn) => { listeners[type] = fn; }, set cookie(v) { written.push(v); } };
   new Function('document', 'location', js)(doc, { hostname: 'fleet.flisk.si', protocol: 'https:' });
