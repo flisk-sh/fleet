@@ -43,8 +43,9 @@ const SECURITY = {
   'strict-transport-security': 'max-age=31536000',
   'content-security-policy': "default-src 'none'; style-src 'self' 'unsafe-inline' https://flisk.si; font-src 'self' https://raw.githubusercontent.com; script-src 'self' 'unsafe-inline' https://flisk.si https://flisk.sh; img-src 'self' data: https://flisk.si; form-action 'self' https://login.flisk.si https://github.com; connect-src 'self' https://analytics.flisk.si https://flisk.sh; frame-ancestors https://analytics.flisk.si; base-uri 'none'",
 };
-const json = (status, body) =>
-  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
+// `retryAfter`: seconds to wait, for a 429.
+const json = (status, body, retryAfter) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...(retryAfter && { 'retry-after': String(retryAfter) }) } });
 const html = (body, status = 200, extra = {}) => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', ...SECURITY, ...extra } });
 // DEV_LOGIN signs anyone in without GitHub, so it only works on a local or test host, never on a real domain.
 export const isLocalHost = (h) => h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || /\.(localhost|test)$/.test(h);
@@ -96,6 +97,7 @@ const out = (r) =>
     r.status < 400
       ? r.pod || r.result
       : { error: r.error, failed: r.failed, ...(r.code && { code: r.code }), ...(r.status === 404 ? { code: 'not_found', hint: 'See https://fleet.flisk.si/openapi.json for the API reference.' } : {}) },
+    r.retryAfter,
   );
 
 async function cabinet(env, origin, login, section, providers, extra = {}) {
@@ -196,18 +198,18 @@ async function grantRoute(env, request, path, token, { providers, fetchImpl }) {
   const g = env.DB ? await grantFor(env, token) : null;
   if (!g) return json(401, { error: 'this grant has ended. Ask for a new link: POST /v1/link', code: 'grant_ended' });
   const rate = await minuteLimitState(`grant:${g.id}`, { cache: env.LIMIT_CACHE, limit: LIMITS.perMinute });
-  if (rate.over) return json(429, { error: 'too many requests for this grant. Wait a minute', code: 'slow_down' });
+  if (rate.over) return json(429, { error: 'too many requests for this grant. Wait a minute', code: 'slow_down' }, rate.reset);
   if (path === '/v1/grant' && request.method === 'GET') return json(200, await grantState(env, g));
   if (path === '/v1/grant' && request.method === 'DELETE') return json(200, await endGrant(env, g, { providers, fetchImpl, record: recorder(env, g.login) }));
   if (path === '/v1/agent-keys' && request.method === 'POST') {
     const body = await readJson(request);
     const r = body ? await makeKey(env, g, body) : { status: 400, body: { error: 'body is not JSON' } };
-    return json(r.status, r.body);
+    return json(r.status, r.body, r.retryAfter);
   }
   const k = /^\/v1\/agent-keys\/([a-f0-9]{12})$/.exec(path);
   if (k && request.method === 'DELETE') {
     const r = await endKey(env, g.id, k[1]);
-    return json(r.status, r.body);
+    return json(r.status, r.body, r.retryAfter);
   }
   return json(403, { error: 'a grant token only makes and ends keys. Make one with POST /v1/agent-keys and use that here', code: 'agent_key_needed' });
 }
@@ -475,7 +477,7 @@ async function handleCore(request, env = {}, opts = {}) {
     try { body = text.length <= 2048 ? JSON.parse(text || '{}') : null; } catch { /* answered below */ }
     if (!body || typeof body !== 'object') return json(400, { error: 'body is not JSON, or longer than 2 KB' });
     const r = path === '/v1/link' ? await startLink(env, request, body, { origin }) : await collect(env, body, { origin });
-    return json(r.status, r.body);
+    return json(r.status, r.body, r.retryAfter);
   }
   const sent = bearer(request);
   if (sent.startsWith('flg_')) return grantRoute(env, request, path, sent, { providers, fetchImpl });

@@ -201,7 +201,9 @@ describe('the budget', () => {
     const w = world({ fail: 'HTTP 429: slow' });
     const { key } = await approved(w);
     w.env.DB.raw.query(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200) INSERT INTO fleet_agent_starts SELECT 's' || i, (SELECT id FROM fleet_grants), 'k', 'octo', NULL, 'e2b', 0, (SELECT created FROM fleet_grants), '2020', '2020' FROM n`).run();
-    expect((await w.api('POST', '/v1/pods', { token: key, body: {} })).body.code).toBe('too_many_starts');
+    const over = await w.api('POST', '/v1/pods', { token: key, body: {} });
+    expect(over.body.code).toBe('too_many_starts');
+    expect(Number(over.headers.get('retry-after'))).toBeGreaterThan(0);
     await setLimits(w.env, 'octo', { podsPerDay: 5, maxCpu: 1, maxRam: 1, lifetimeMin: 60 });
     expect((await w.api('POST', '/v1/pods', { token: key, body: {} })).body.code).toBe('over_own_limit');
   });
@@ -263,9 +265,15 @@ describe('what an agent key cannot do', () => {
     const { grant } = await approved(w, { key: false });
     const made = await Promise.all(Array.from({ length: 14 }, () => w.api('POST', '/v1/agent-keys', { token: grant, body: {} })));
     expect(made.filter((r) => r.status === 201).length).toBe(LIMITS.liveKeys);
+    // Ten live keys: wait until the first one ends.
+    const wait = Number(made.find((r) => r.status === 429).headers.get('retry-after'));
+    expect(wait).toBeGreaterThan(LIMITS.keyMin * 60 - 30);
+    expect(wait).toBeLessThanOrEqual(LIMITS.keyMin * 60);
     w.env.DB.raw.query("UPDATE fleet_agent_keys SET expires = '2020-01-01T00:00:00.000Z'").run();
     w.env.DB.raw.query(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 40) INSERT INTO fleet_agent_keys SELECT 'h' || i, 'i' || i, (SELECT id FROM fleet_grants), 'octo', 'x', (SELECT created FROM fleet_grants), '2020' FROM n`).run();
-    expect((await w.api('POST', '/v1/agent-keys', { token: grant, body: {} })).body.code).toBe('too_many_keys');
+    const over = await w.api('POST', '/v1/agent-keys', { token: grant, body: {} });
+    expect(over.body.code).toBe('too_many_keys');
+    expect(Math.abs(Number(over.headers.get('retry-after')) - (864e5 - (Date.now() % 864e5)) / 1000)).toBeLessThan(5);
   });
 });
 

@@ -137,6 +137,7 @@ describe('OpenAPI document', () => {
     expect(doc.components.securitySchemes.bearerAuth).toMatchObject({ type: 'http', scheme: 'bearer' });
     expect(doc.components.schemas.Error.required).toContain('error');
 
+    expect(Object.entries(doc.paths).flatMap(([path, methods]) => Object.entries(methods).filter(([, call]) => call.responses?.[429] && !call.responses[429].headers?.['Retry-After']).map(([method]) => `${method} ${path}`))).toEqual([]);
     const ids = new Set();
     for (const [path, item] of Object.entries(doc.paths)) {
       for (const method of ['get', 'post', 'put', 'delete']) {
