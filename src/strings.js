@@ -192,5 +192,5 @@ export const STR = {
   },
 };
 
-// Hindi (only at /hi/): every English string, with the Hindi one wherever src/i18n-hi.js has it. Unknown strings stay English.
+// Hindi: every English string, with the Hindi one wherever src/i18n-hi.js has it. Unknown strings stay English.
 STR.hi = { ...STR.en, ...HI };

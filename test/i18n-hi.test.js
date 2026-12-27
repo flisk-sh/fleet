@@ -31,11 +31,13 @@ test('every home page carries hreflang en, nl, hi and x-default; English stays t
   expect(en).toContain('<meta property="og:locale" content="en_US">');
 });
 
-test('no redirect and no browser-language guess: a Hindi browser still gets English at /, and /hi/ ignores the browser and cookies', async () => {
+test('a Hindi browser gets Hindi at / without a redirect, and /hi/ ignores the browser and cookies', async () => {
   const hiBrowser = await get('/', { 'accept-language': 'hi-IN,hi;q=0.9' });
   expect(hiBrowser.status).toBe(200);
-  expect(await hiBrowser.text()).toContain('<html lang="en">');
-  const nlVisitor = await get('/hi/', { 'accept-language': 'nl', cookie: 'fleet_lang=nl' });
+  const html = await hiBrowser.text();
+  expect(html).toContain('<html lang="hi">');
+  expect(html).toContain('<link rel="canonical" href="https://fleet.flisk.si/hi/">');
+  const nlVisitor = await get('/hi/', { 'accept-language': 'nl', cookie: 'flisk_lang=nl' });
   expect(nlVisitor.status).toBe(200);
   expect(await nlVisitor.text()).toContain('<html lang="hi">');
   expect(nlVisitor.headers.get('set-cookie')).toBeNull();

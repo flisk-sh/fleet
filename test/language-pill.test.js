@@ -69,6 +69,17 @@ test('Escape and a click outside close the menu and return focus to the summary'
   expect(d.open).toBe(true);
 });
 
+test('a click on a language is kept for every flisk.si site, any other click is not', () => {
+  const js = langPicker('en').match(/<script>([\s\S]*?)<\/script>/)[1];
+  const listeners = {}, written = [];
+  const doc = { querySelector: () => ({ open: false }), addEventListener: (type, fn) => { listeners[type] = fn; }, set cookie(v) { written.push(v); } };
+  new Function('document', 'location', js)(doc, { hostname: 'fleet.flisk.si', protocol: 'https:' });
+  listeners.click({ target: { closest: () => null } });
+  expect(written).toEqual([]);
+  listeners.click({ target: { closest: () => ({ getAttribute: () => 'nl' }) } });
+  expect(written).toEqual(['fleet_lang=; Path=/; Max-Age=0', 'flisk_lang=; Path=/; Max-Age=0', 'flisk_lang=nl; Path=/; Max-Age=31536000; SameSite=Lax; Domain=.flisk.si; Secure']);
+});
+
 test('the pill keeps its width and the nav shrinks up to 1250px, so the bar never wraps between 1101 and 1250px', async () => {
   const s = await css();
   expect(s).toMatch(/\.top \.lang\{[^}]*flex-shrink:0[^}]*white-space:nowrap/);

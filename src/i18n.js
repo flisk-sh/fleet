@@ -1,14 +1,11 @@
-// Languages for the public pages: English (the default) and Dutch.
+// Languages for the public pages: English (the default), Dutch and Hindi.
 // The home page and the page chrome (top bar, footer) are translated. The docs, pricing, demo, podlytics and the
 // console stay English. The API, MCP tools and SKILL.md are never translated: agents read them.
 
-export const LANGS = ['en', 'nl'];
-export const LANG_COOKIE = 'fleet_lang';
-
-const COOKIE_RE = new RegExp(`(?:^|;\\s*)${LANG_COOKIE}=(en|nl)(?:;|$)`);
+export const LANGS = ['en', 'nl', 'hi'];
 
 // The best language in an Accept-Language header: highest q wins, nl-NL and nl-BE count as nl, anything else is en.
-// A header that never mentions Dutch gives en, so a French or German browser keeps the English page.
+// A header without a language of ours gives en, so a French or German browser keeps the English page.
 export function fromAcceptLanguage(header) {
   let best = { lang: 'en', q: 0 };
   for (const part of String(header || '').split(',')) {
@@ -22,14 +19,17 @@ export function fromAcceptLanguage(header) {
   return best.lang;
 }
 
-// The language for a page: ?lang= first (the switcher), then the cookie the switcher set, then the browser's language.
+// The language for /: ?lang= first, then the choice that every flisk.si site shares (flisk-sh/.github ADR 0017), then the
+// browser's language. Only a click in the language menu writes the choice (LANG_JS in page.js), an address never does.
+// A choice that Fleet has no page for is left alone. A browser can still send an older cookie of one site before the
+// shared one, so the last one counts.
 export function pickLang(request) {
-  const url = new URL(request.url);
-  const q = url.searchParams.get('lang');
+  const q = new URL(request.url).searchParams.get('lang');
   if (LANGS.includes(q)) return q;
-  const cookie = (request.headers.get('cookie') || '').match(COOKIE_RE);
-  if (cookie) return cookie[1];
+  const chosen = [...(request.headers.get('cookie') || '').matchAll(/(?:^|;\s*)flisk_lang=([a-z]{2})(?=;|$)/g)].pop()?.[1];
+  if (LANGS.includes(chosen)) return chosen;
+  // A choice from before the shared one. It is gone with the next click in the menu, or a year after it was made.
+  const older = /(?:^|;\s*)fleet_lang=(en|nl)(?=;|$)/.exec(request.headers.get('cookie') || '')?.[1];
+  if (older) return older;
   return fromAcceptLanguage(request.headers.get('accept-language'));
 }
-
-export const langCookie = (lang) => `${LANG_COOKIE}=${lang}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`;

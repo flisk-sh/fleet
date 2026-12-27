@@ -9,7 +9,7 @@ import { personRoute } from './person.js';
 import { SERVER_CARD_PATHS, serverCardJson } from './server-card.js';
 import { bearer } from './auth.js';
 import { esc, homePage, messagePage, notFoundPage, shell } from './page.js';
-import { LANGS, langCookie, pickLang } from './i18n.js';
+import { pickLang } from './i18n.js';
 import { docsPage, skillMd, DOCS_CSS } from './docs.js';
 import { pricingPage, PRICING_CSS } from './pricing.js';
 import { measured, podlyticsData, podlyticsPage } from './podlytics.js';
@@ -239,27 +239,21 @@ async function handleCore(request, env = {}, opts = {}) {
   const origin = env.PUBLIC_ORIGIN || url.origin;
   const site = { ...env, PUBLIC_ORIGIN: origin };
 
-  // The home page speaks the visitor's language: ?lang= (the switcher, which also remembers it in a cookie), then that
-  // cookie, then Accept-Language. /nl is always Dutch so it can be linked and indexed. Responses vary on both headers.
-  // /hi and /hi/ are always Hindi, whatever the browser asks for: it is a page you link to, never picked for a visitor, so no
-  // cookie and no Vary. The cache and the language stay the same for everyone.
-  if ((request.method === 'GET' || request.method === 'HEAD') && path === '/hi') {
-    return html(homePage({ origin, prices: priceTable(providers), size: DEFAULT_SIZE, lang: 'hi' }), 200, { 'cache-control': 'public, max-age=300', 'content-language': 'hi' });
-  }
+  // The home page speaks the visitor's language in place, without a redirect: src/i18n.js picks it. Such an answer is
+  // private, so no shared cache gives one visitor's page to another. /nl and /hi/ (also /hi) are always Dutch and Hindi,
+  // so they can be linked and indexed; they vary only by who is signed in.
   // An agent that asks for Markdown on the English home page gets a Markdown mirror. Dutch and Hindi visitors keep their
-  // HTML page; the answer is marked private so no edge cache stores a negotiated body under the HTML URL.
+  // HTML page.
   if (request.method === 'GET' && path === '/' && wantsMarkdown(request.headers.get('accept')) && pickLang(request) === 'en') {
     return new Response(homeMarkdown(), {
       status: 200,
       headers: { 'content-type': 'text/markdown; charset=utf-8', vary: acceptVary('Accept-Language, Cookie'), 'cache-control': 'private, max-age=0' },
     });
   }
-  if (request.method === 'GET' && (path === '/' || path === '/nl')) {
-    const lang = path === '/nl' ? 'nl' : pickLang(request);
-    const asked = LANGS.includes(url.searchParams.get('lang')) ? url.searchParams.get('lang') : null;
-    const headers = { 'cache-control': 'public, max-age=300', vary: acceptVary('Accept-Language, Cookie'), 'content-language': lang };
-    if (asked || path === '/nl') Object.assign(headers, { 'set-cookie': langCookie(lang), 'cache-control': 'private, max-age=300' });
-    return html(homePage({ origin, prices: priceTable(providers), size: DEFAULT_SIZE, lang }), 200, headers);
+  if (request.method === 'GET' && (path === '/' || path === '/nl' || path === '/hi')) {
+    const lang = path === '/' ? pickLang(request) : path.slice(1);
+    const headers = path === '/' ? { 'cache-control': 'private, max-age=300', vary: acceptVary('Accept-Language, Cookie') } : { 'cache-control': 'public, max-age=300', vary: 'Cookie' };
+    return html(homePage({ origin, prices: priceTable(providers), size: DEFAULT_SIZE, lang }), 200, { ...headers, 'content-language': lang });
   }
   // Liveness for uptime probes: no key, no database read, so it stays up when D1 is slow.
   if (request.method === 'GET' && path === '/health') return json(200, { status: 'ok' });
