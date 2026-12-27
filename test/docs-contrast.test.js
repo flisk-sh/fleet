@@ -8,6 +8,6 @@ const lum = (hex) => {
 
 test('the small method labels can be read on the light page', () => {
   const color = DOCS_CSS.match(/\.mt\{[^}]*color:(#[0-9a-f]{6})/)[1];
-  const ratio = (lum('#f7f5e4') + 0.05) / (lum(color) + 0.05);
+  const ratio = (lum('#fcfbf8') + 0.05) / (lum(color) + 0.05);
   expect(ratio).toBeGreaterThanOrEqual(4.5);
 });

@@ -81,10 +81,7 @@ test('every string exists in both languages with the same type', () => {
   expect(Object.keys(STR.nl.states).sort()).toEqual(Object.keys(STR.en.states).sort());
 });
 
-test('the footer badge says active, not beta, in every language', async () => {
-  expect(STR.en.footBeta).toBe('Active · part of Flisk');
-  expect(STR.nl.footBeta).toBe('Actief · onderdeel van Flisk');
-  expect(HI.footBeta).toBe('सक्रिय · Flisk का हिस्सा');
+test('the home page says active, not beta, in every language', async () => {
   expect(STR.en.pill(3)).toBe('Active · 3');
   expect(STR.nl.pill(3)).toBe('Actief · 3');
   expect(HI.pill(3)).toBe('सक्रिय · 3');

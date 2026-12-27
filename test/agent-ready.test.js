@@ -202,7 +202,7 @@ describe('discovery metadata', () => {
     expect(body).toContain('/SKILL.md');
   });
 
-  test('the new pages are in the sitemap and the footer links Developers', async () => {
+  test('the new pages are in the sitemap and every page links Developers', async () => {
     const sitemap = await get('/sitemap.xml').then((r) => r.text());
     expect(sitemap).toContain('<loc>https://fleet.flisk.si/developers</loc>');
     const html = await get('/docs').then((r) => r.text());

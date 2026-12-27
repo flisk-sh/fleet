@@ -25,11 +25,11 @@ describe('fleet dark mode', () => {
     expect(dark).not.toBeNull();
     const vars = declarations(dark[1]);
     expect(vars['color-scheme']).toBe('dark');
-    expect(vars['--paper']).toBe('#161614');
-    expect(vars['--card']).toBe('#1f1f1c');
-    expect(vars['--ink']).toBe('#f1efe8');
-    expect(vars['--dim']).toBe('#a8a598');
-    expect(vars['--green']).toBe('#3e9a5e');
+    expect(vars['--paper']).toBe('#10110f');
+    expect(vars['--card']).toBe('#1c1f1b');
+    expect(vars['--ink']).toBe('#f2f2ea');
+    expect(vars['--dim']).toBe('#b0b3a7');
+    expect(vars['--green']).toBe('#5fcf86');
   });
 
   test('dark text is at least 4.5:1 on both the page and a card', () => {
@@ -41,28 +41,30 @@ describe('fleet dark mode', () => {
     }
   });
 
-  test('the light theme is unchanged', () => {
+  test('the light theme', () => {
     const vars = declarations(/:root\{([^}]*)\}/.exec(CSS)[1]);
-    expect(vars['--paper']).toBe('#f7f5e4');
-    expect(vars['--card']).toBe('#fffef6');
-    expect(vars['--ink']).toBe('#171715');
-    expect(vars['--dim']).toBe('#57564c'); // darker than before: Flisk Sans 400 draws a light cut
-    expect(vars['--green']).toBe('#16a34a');
+    expect(vars['--paper']).toBe('#fcfbf8');
+    expect(vars['--card']).toBe('#fff');
+    expect(vars['--ink']).toBe('#12130f');
+    expect(vars['--dim']).toBe('#54574d'); // Flisk Sans 400 draws a light cut, so it is darker than it looks
+    expect(vars['--green']).toBe('#15803d');
     expect(vars['--glow']).toBe('#22c55e');
-    expect(vars['--night']).toBe('#0a0a0e');
+    expect(vars['--night']).toBe('#0c0c0d');
   });
 
-  test('the grain texture is white on dark so it stays visible', () => {
-    expect(dark[1]).toContain("fill='%23ffffff'");
-    expect(CSS).toContain('background:var(--paper) var(--grain)');
+  test('light text is at least 4.5:1 on the page, on a band and on the soft green', () => {
+    const vars = declarations(/:root\{([^}]*)\}/.exec(CSS)[1]);
+    for (const bg of [vars['--paper'], vars['--alt'], vars['--soft']]) {
+      for (const fg of [vars['--ink'], vars['--dim'], vars['--green']]) expect(contrast(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   test('paper pages declare both colour schemes and a theme colour for each', async () => {
     for (const path of ['/', '/docs', '/pricing', '/demo']) {
       const html = await get(path);
       expect(html, path).toContain('<meta name="color-scheme" content="light dark">');
-      expect(html, path).toContain('<meta name="theme-color" content="#f7f5e4" media="(prefers-color-scheme: light)">');
-      expect(html, path).toContain('<meta name="theme-color" content="#161614" media="(prefers-color-scheme: dark)">');
+      expect(html, path).toContain('<meta name="theme-color" content="#fcfbf8" media="(prefers-color-scheme: light)">');
+      expect(html, path).toContain('<meta name="theme-color" content="#10110f" media="(prefers-color-scheme: dark)">');
     }
   });
 });

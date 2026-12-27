@@ -1,6 +1,6 @@
 // The standard Flisk primary button: "Get a free API key", one proof line, utm params, plain-word first screen.
 import { describe, expect, test } from 'bun:test';
-import { homePage } from '../src/page.js';
+import { homePage } from '../src/home.js';
 import { handle } from '../src/index.js';
 
 const words = (s) => s.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;

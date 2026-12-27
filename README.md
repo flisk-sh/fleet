@@ -113,6 +113,8 @@ Send `X-Demo-Key: demo` (or `ttl=30` to make the pod die after 30 seconds) and f
 
 `assets/` holds the sources (the icon from [flisk-emoji](https://github.com/flisk-sh/flisk-emoji), and `og.html`, the 1200 x 630 preview card). `bun scripts/build-assets.mjs` turns them into `src/assets.js` (needs `rsvg-convert` and Google Chrome), which the Worker serves as `/icon.svg`, `/favicon.ico`, `/apple-touch-icon.png` and `/og.png`. `src/seo.js` holds the page list behind the head tags, `/sitemap.xml`, `/robots.txt` and `/llms.txt`.
 
+The home page is `src/home.js`, with its styles, scripts and font in `web/assets/home/`. After a change there, run `bun scripts/home-assets.mjs`, which gives the files new addresses. Why it looks as it does: [ADR](docs/adr/fleet-looks-like-one-flisk-family.md).
+
 ## Run it locally
 
 Needs [Bun](https://bun.sh).

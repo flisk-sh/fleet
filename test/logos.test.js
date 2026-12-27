@@ -53,7 +53,7 @@ describe('provider logos everywhere a provider is named', () => {
     expect(race).toContain('window.__PTAGS__=');
     expect(race).toContain('Daytona logo');
     const home = await (await handle(new Request('https://fleet.flisk.si/'), {})).text();
-    expect(home).toMatch(/<li class="win"[^>]*>[^]*?(alt|aria-label)="[^"]+ logo"/);
+    expect(home).toMatch(/class="pod ok"[^>]*><span class="logo"><img class="plogo" src="\/assets\/logos\//);
     const docs = await (await handle(new Request('https://fleet.flisk.si/docs'), {})).text();
     expect(docs).toMatch(/<span class="ptag">[^]*?logo"[^]*?X-Daytona-Key<\/span>/);
   });

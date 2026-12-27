@@ -1,8 +1,8 @@
 // Renders the server-built home page (en, nl) to docs/bench/next-cta-rendered.json for the GEL `next-cta` guard.
 // The guard reads static HTML or a rendered measurement ({ entries: [{ page, html }] }); fleet's pages are strings
-// built by src/page.js, so this file is the rendered form. `bun scripts/render-next-cta.mjs` rewrites it;
+// built by src/home.js, so this file is the rendered form. `bun scripts/render-next-cta.mjs` rewrites it;
 // test/next-cta-rendered.test.js fails when it is stale.
-import { homePage } from '../src/page.js';
+import { homePage } from '../src/home.js';
 
 export const OUT = 'docs/bench/next-cta-rendered.json';
 export const render = () => JSON.stringify({
