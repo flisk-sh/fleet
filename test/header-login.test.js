@@ -10,12 +10,13 @@ const page = (path, cookie) => handle(new Request(`${ORIGIN}${path}`, { headers:
 const cookieFor = async (login) => (await makeSession(env, login)).split(';')[0];
 
 describe('header login for the org bar', () => {
-  test.each(['/', '/docs'])('signed out: %s has the empty hook, a Console button and its usual caching', async (path) => {
+  // / speaks the visitor's language, so only their own browser keeps it.
+  test.each([['/', 'private, max-age=300'], ['/docs', 'public']])('signed out: %s has the empty hook, a Console button and its usual caching', async (path, caching) => {
     const res = await page(path);
     const html = await res.text();
     expect(html).toContain(HOOK);
     expect(html).toContain('class="cta" href="/console"');
-    expect(res.headers.get('cache-control')).toContain('public');
+    expect(res.headers.get('cache-control')).toContain(caching);
   });
 
   test.each(['/', '/docs'])('signed in: %s carries the login, private and uncached', async (path) => {
@@ -29,7 +30,7 @@ describe('header login for the org bar', () => {
   });
 
   test('a forged session shows no login and stays cacheable', async () => {
-    const res = await page('/', '__Host-flisk_fleet=evil.evil.AAAA');
+    const res = await page('/docs', '__Host-flisk_fleet=evil.evil.AAAA');
     expect(await res.text()).toContain(HOOK);
     expect(res.headers.get('cache-control')).toContain('public');
   });

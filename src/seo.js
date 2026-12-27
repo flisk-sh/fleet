@@ -58,7 +58,7 @@ export const PAGES = {
 };
 
 // The home page in each language: where its link points, and its key in PAGES. Hindi lives at /hi/ (/hi serves the same page).
-// Hindi is never chosen for a visitor: only /hi/ serves it, there is no redirect and no browser-language guess.
+// / itself follows the visitor (src/i18n.js), without a redirect.
 export const HOME = { en: '/', nl: '/nl', hi: '/hi/' };
 export const PAGE_PATH = { en: '/', nl: '/nl', hi: '/hi' };
 const LOCALE = { '/': 'en_US', '/nl': 'nl_NL', '/hi': 'hi_IN' };

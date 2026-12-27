@@ -20,10 +20,17 @@ test('Accept-Language: Dutch in any form picks nl, the highest q wins, everythin
 
 test('?lang= beats the cookie, the cookie beats Accept-Language', () => {
   const r = (url, h) => new Request(`https://fleet.test${url}`, { headers: h });
-  expect(pickLang(r('/?lang=en', { 'accept-language': 'nl', cookie: 'fleet_lang=nl' }))).toBe('en');
-  expect(pickLang(r('/', { 'accept-language': 'nl', cookie: 'fleet_lang=en' }))).toBe('en');
+  expect(pickLang(r('/?lang=en', { 'accept-language': 'nl', cookie: 'flisk_lang=nl' }))).toBe('en');
+  expect(pickLang(r('/', { 'accept-language': 'nl', cookie: 'flisk_lang=en' }))).toBe('en');
   expect(pickLang(r('/', { 'accept-language': 'nl' }))).toBe('nl');
   expect(pickLang(r('/?lang=xx', { 'accept-language': 'nl' }))).toBe('nl');
+  // Chosen on another flisk.si site, and Fleet has no Ukrainian: the browser decides, and the choice stays.
+  expect(pickLang(r('/', { 'accept-language': 'nl', cookie: 'flisk_lang=uk' }))).toBe('nl');
+  // Chosen on Fleet before the shared choice.
+  expect(pickLang(r('/', { 'accept-language': 'nl', cookie: 'fleet_lang=en' }))).toBe('en');
+  expect(pickLang(r('/', { cookie: 'fleet_lang=en; flisk_lang=nl' }))).toBe('nl');
+  // An older cookie of one site comes before the shared one.
+  expect(pickLang(r('/', { cookie: 'flisk_lang=nl; flisk_lang=hi' }))).toBe('hi');
 });
 
 test('a Dutch browser gets the Dutch home page at /, an English one gets English', async () => {
@@ -41,15 +48,16 @@ test('a Dutch browser gets the Dutch home page at /, an English one gets English
   expect(en).not.toContain('Eén sleutel');
 });
 
-test('/nl is always Dutch and remembers it; /?lang=en switches back and remembers that', async () => {
-  const nl = await get('/nl', { 'accept-language': 'en' });
+test('/nl is always Dutch, and no address is kept as a choice', async () => {
+  const nl = await get('/nl', { 'accept-language': 'en', cookie: 'flisk_lang=hi' });
   expect(await nl.text()).toContain('Eén sleutel.');
-  expect(nl.headers.get('set-cookie')).toContain('fleet_lang=nl');
+  expect(nl.headers.get('cache-control')).toBe('public, max-age=300');
   const back = await get('/?lang=en', { 'accept-language': 'nl' });
   expect(await back.text()).toContain('One key.');
-  expect(back.headers.get('set-cookie')).toContain('fleet_lang=en');
-  const kept = await get('/', { 'accept-language': 'nl', cookie: 'fleet_lang=en' });
+  for (const r of [nl, back]) expect(r.headers.get('set-cookie')).toBeNull();
+  const kept = await get('/', { 'accept-language': 'nl', cookie: 'flisk_lang=en' });
   expect(await kept.text()).toContain('One key.');
+  expect(kept.headers.get('cache-control')).toBe('private, max-age=300');
 });
 
 test('both home pages link each other with hreflang and the sitemap lists /nl', async () => {

@@ -164,14 +164,16 @@ export const topbar = ({ name, nav, cta, sw = [], current = '', lang = 'en' }) =
   langPicker(lang) +
   `<a class="cta" href="${esc(cta[0])}">${esc(cta[1])} <i aria-hidden="true">→</i></a></div>`;
 // The languages this site serves, in order (English first). Only the home page is translated, so every row goes to that
-// language's home page; English uses ?lang=en when the page is in another language, so the visitor's cookie is set and no redirect is made.
+// language's home page; English uses ?lang=en when the page is in another language, because / follows the visitor.
 export const LANG_OPTIONS = [
   ['en', 'English', 'EN'],
   ['nl', 'Nederlands', 'NL'],
   ['hi', 'हिन्दी', 'HI'],
 ];
 const langHref = (code, current) => (code === 'en' && current !== 'en' ? '/?lang=en' : HOME[code]);
-const LANG_JS = "<script>(function(){var d=document.querySelector('[data-lang-picker]');if(!d)return;document.addEventListener('keydown',function(e){if(e.key==='Escape'&&d.open){d.open=false;d.querySelector('summary').focus()}});document.addEventListener('click',function(e){if(d.open&&!d.contains(e.target))d.open=false})})()</script>";
+// Escape and a click elsewhere close the menu. A click on a row keeps the language for every flisk.si site (flisk-sh/.github
+// ADR 0017): the older cookies of this host go first.
+const LANG_JS = "<script>(function(){var d=document.querySelector('[data-lang-picker]');if(!d)return;document.addEventListener('keydown',function(e){if(e.key==='Escape'&&d.open){d.open=false;d.querySelector('summary').focus()}});document.addEventListener('click',function(e){if(d.open&&!d.contains(e.target))d.open=false;var a=e.target.closest&&e.target.closest('[data-lang-picker] a[hreflang]');if(!a)return;document.cookie='fleet_lang=; Path=/; Max-Age=0';var s=/(^|\\.)flisk\\.si$/.test(location.hostname);if(s)document.cookie='flisk_lang=; Path=/; Max-Age=0';document.cookie='flisk_lang='+a.getAttribute('hreflang')+'; Path=/; Max-Age=31536000; SameSite=Lax'+(s?'; Domain=.flisk.si':'')+(location.protocol==='https:'?'; Secure':'')})})()</script>";
 // The language pill: a globe and the current short label. It opens a menu with one row per language. A real details/summary, so it works without JS.
 export const langPicker = (lang = 'en') => {
   const cur = LANG_OPTIONS.find(([c]) => c === lang) || LANG_OPTIONS[0];

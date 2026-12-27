@@ -1,6 +1,5 @@
-// Hindi for fleet.flisk.si/hi/. English (src/strings.js, STR.en) stays the source text and the default at /.
+// Hindi, at /hi/ and at / for a visitor who chose it or has it in the browser. English (src/strings.js, STR.en) is the source text.
 // A key missing here falls back to the English string, so a new English string never leaves a hole on /hi/.
-// Nothing here picks the language for a visitor: no redirect and no browser-language guess; /hi/ is a page you link to.
 // Brand and API names (fleet, Console, MCP, SKILL.md, pod_create, POST /v1/pods) stay as they are.
 
 export const HI = {
