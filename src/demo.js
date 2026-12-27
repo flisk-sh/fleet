@@ -210,7 +210,7 @@ export async function demoRun(providers, keys, ctx = {}, emit = () => {}) {
 // A live timeline, like a CI run: one row per job, a bar per step that grows while the step runs.
 // The server streams one line per real event, so every bar is a real step in a real pod.
 const PAGE_CSS = `
-.race{padding:40px 48px 64px;border-bottom:1px solid var(--ink)}
+.race{padding:40px 48px 64px;border-bottom:1px solid var(--line)}
 .race h1{font:450 clamp(36px,5.4vw,68px)/.98 var(--head);letter-spacing:-.016em;margin:10px 0 14px}
 .race h1 em{font-style:normal;color:var(--green)}
 .race .sub{max-width:64ch;font-size:17px;margin:0}
@@ -220,10 +220,10 @@ const PAGE_CSS = `
 .legend{display:flex;gap:14px;flex-wrap:wrap;font:11px/1 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--dim)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:14px;height:10px;display:inline-block}
-.board{border:1px solid var(--ink);background:var(--card)}
-.job{display:grid;grid-template-columns:260px minmax(0,1fr) 150px;border-bottom:1px solid var(--ink);min-height:68px}
+.board{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.job{display:grid;grid-template-columns:260px minmax(0,1fr) 150px;border-bottom:1px solid var(--line);min-height:68px}
 .job:last-child{border-bottom:0}
-.who{padding:12px 16px;border-right:1px solid var(--ink);display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0}
+.who{padding:12px 16px;border-right:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0}
 .who b{font:650 16px/1.25 var(--sans)}
 .replay{margin:14px 0 0;max-width:64ch;color:var(--dim);font-size:15px}
 .who small{font:11.5px/1.3 var(--mono);color:var(--dim);overflow-wrap:anywhere}
@@ -239,37 +239,37 @@ const PAGE_CSS = `
 .k-test.bad{background:#c2410c}
 .k-fix{background:#d97706}
 .k-stop{background:#9a988a}
-.state{display:flex;align-items:center;justify-content:center;border-left:1px solid var(--ink);padding:0 10px}
+.state{display:flex;align-items:center;justify-content:center;border-left:1px solid var(--line);padding:0 10px}
 .chip{font:10.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.05em;padding:5px 7px;border:1px solid var(--dim);color:var(--dim);white-space:nowrap}
 .chip.live{border-color:var(--ink);color:var(--ink)}
 .chip.pass{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .chip.pass:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--glow);margin-right:6px;vertical-align:1px}
 .chip.fail{border-color:#c2410c;color:#c2410c}
-.axis{display:grid;grid-template-columns:260px minmax(0,1fr) 150px;border-top:1px solid var(--ink);font:10.5px/1 var(--mono);color:var(--dim)}
+.axis{display:grid;grid-template-columns:260px minmax(0,1fr) 150px;border-top:1px solid var(--line);font:10.5px/1 var(--mono);color:var(--dim)}
 .axis .ticks{position:relative;height:24px;margin:0 14px}
 .axis .ticks span{position:absolute;top:7px;transform:translateX(-50%);white-space:nowrap}.axis .ticks span:last-child{transform:translateX(-100%)}.axis .ticks span:first-child{transform:none}
-.axis>div:first-child{border-right:1px solid var(--ink);padding:7px 16px}
-.axis>div:last-child{border-left:1px solid var(--ink)}
+.axis>div:first-child{border-right:1px solid var(--line);padding:7px 16px}
+.axis>div:last-child{border-left:1px solid var(--line)}
 .result{margin-top:28px}
 .result[hidden]{display:none}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--ink);background:var(--card)}
-.stats>div{padding:18px 20px}.stats>div+div{border-left:1px solid var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);background:var(--card)}
+.stats>div{padding:18px 20px}.stats>div+div{border-left:1px solid var(--line)}
 .stats b{display:block;font:450 clamp(30px,3.8vw,50px)/1 var(--head);letter-spacing:-.016em;margin-bottom:6px}
 .stats span{font:11.5px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--dim)}
 .stats .win b{color:var(--green)}
-.versus{border:1px solid var(--ink);border-top:0;background:var(--card);padding:16px 20px;display:grid;gap:10px}
+.versus{border:1px solid var(--line);border-top:0;background:var(--card);padding:16px 20px;display:grid;gap:10px}
 .versus div{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;gap:12px;font:11.5px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.04em}
 .versus i{display:block;height:16px}
 .versus .par i{background:var(--green)}
 .versus .seq b{display:flex;gap:2px}.versus .seq i{background:var(--ink)}
 .story{margin:18px 0 0;max-width:74ch;font-size:16px}
 .story+.story{margin-top:8px;color:var(--dim)}
-.result details{margin-top:16px;border:1px solid var(--ink);background:var(--card);padding:10px 14px}
+.result details{margin-top:16px;border:1px solid var(--line);background:var(--card);padding:10px 14px}
 .result summary{cursor:pointer;font:12px var(--mono);text-transform:uppercase;letter-spacing:.05em}
 .result pre{border:0;padding:8px 0 0;margin:0;white-space:pre-wrap;font:12.5px/1.5 var(--mono)}
 .err{border:1px solid #c2410c;padding:14px 16px;margin-top:18px;background:var(--card)}
 .err p{margin:0 0 10px}
-@media (max-width:820px){.race{padding:26px 16px 44px}.job{grid-template-columns:minmax(0,1fr) 128px;grid-template-rows:auto 44px}.chip{font-size:9.5px;padding:4px 5px}.state{padding:0 6px}.who{grid-column:1/-1;border-right:0;border-bottom:1px solid var(--ink)}.track{grid-row:2}.state{grid-row:2}.axis{grid-template-columns:minmax(0,1fr) 128px}.axis>div:first-child{display:none}.stats{grid-template-columns:1fr 1fr}.stats>div:nth-child(3){border-left:0}.stats>div:nth-child(n+3){border-top:1px solid var(--ink)}.versus div{grid-template-columns:1fr}}
+@media (max-width:820px){.race{padding:26px 16px 44px}.job{grid-template-columns:minmax(0,1fr) 128px;grid-template-rows:auto 44px}.chip{font-size:9.5px;padding:4px 5px}.state{padding:0 6px}.who{grid-column:1/-1;border-right:0;border-bottom:1px solid var(--line)}.track{grid-row:2}.state{grid-row:2}.axis{grid-template-columns:minmax(0,1fr) 128px}.axis>div:first-child{display:none}.stats{grid-template-columns:1fr 1fr}.stats>div:nth-child(3){border-left:0}.stats>div:nth-child(n+3){border-top:1px solid var(--line)}.versus div{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.seg,.seg.run{transition:none;animation:none}}
 `;
 

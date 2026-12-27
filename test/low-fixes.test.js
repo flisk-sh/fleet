@@ -31,11 +31,10 @@ describe('skip to content', () => {
 });
 
 describe('touch targets', () => {
-  test('footer and bottom-bar links are padded to at least 24 px tall', async () => {
+  test('header links and the links above the footer are padded to at least 24 px tall', async () => {
     const html = await get('/');
-    expect(html).toContain('.foot-grid a:not(.b):not(.logo){padding:6px 0;margin-bottom:0}');
-    expect(html).toContain('.legal a{display:inline-block;padding:7px 0;');
-    expect(html).toContain('.top nav a{position:relative;text-decoration:none;padding:19px 0}');
+    expect(html).toContain('.more a{text-decoration:none;padding:7px 0}');
+    expect(html).toContain('.top nav a{position:relative;text-decoration:none;padding:21px 0}');
   });
 });
 

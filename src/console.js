@@ -38,7 +38,7 @@ const CABINET_CSS = `
 .side a.on{background:var(--ink);color:var(--paper)}
 .side .me{margin-top:auto;padding-top:16px;border-top:1px solid var(--ink);display:flex;flex-direction:column;gap:10px;font:12px/1.2 var(--mono)}
 .side form{margin:0}
-.main{padding:0 40px 72px;min-width:0}
+.main{padding:0 40px 72px;min-width:0;max-width:none;margin:0;border:0}
 .ctop{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:26px 0 20px;border-bottom:1px solid var(--ink)}
 .ctop h1{font:450 clamp(32px,4vw,46px)/1 var(--head);letter-spacing:-.016em;margin:0;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .main h2{font:12px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin:36px 0 12px}
@@ -54,14 +54,14 @@ input:disabled{opacity:.55}
 .box{border:1px solid var(--ink);background:var(--card);padding:16px;margin-top:22px}
 .box.inv{background:var(--night);color:var(--glow);border-color:var(--night)}
 .box.inv code{word-break:break-all;font:15px/1.4 var(--mono)}
-.box.inv .b{color:var(--glow);border-color:var(--glow)}
+.box.inv .b{background:transparent;color:var(--glow);border-color:var(--glow)}
 .err{border:1px dashed var(--ink);background:var(--card);padding:12px 14px;margin-top:22px}
 #err{border:1px dashed var(--ink);padding:10px 12px;background:var(--paper)}
 .start{border:1px solid var(--ink);background:var(--card);margin-top:22px}
 .start>div{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:14px;align-items:center;padding:16px}
 .start>div+div{border-top:1px solid var(--ink)}
 .start i{font:500 12px/26px var(--mono);font-style:normal;border:1px solid var(--ink);width:28px;height:28px;text-align:center}
-.start .done i{background:var(--green);border-color:var(--green);color:#fff}
+.start .done i{background:var(--green);border-color:var(--green);color:var(--paper)}
 .start b{display:block;font-weight:600}
 .start span{color:var(--dim)}
 .sk{display:block;height:14px;background:var(--ink);opacity:.16;animation:pulse 1.2s ease-in-out infinite}
@@ -71,7 +71,7 @@ input:disabled{opacity:.55}
 .card{border:1px solid var(--ink);background:var(--card);margin-top:22px}
 .chead{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--ink);font-size:17px}
 .chead i{font:500 12px/26px var(--mono);font-style:normal;border:1px solid var(--ink);width:28px;height:28px;text-align:center;flex:none}
-.card.done .chead i{background:var(--green);border-color:var(--green);color:#fff}
+.card.done .chead i{background:var(--green);border-color:var(--green);color:var(--paper)}
 .chead select{font:600 15px/1.2 var(--sans);min-width:0;padding:6px 10px}
 .cbody{padding:16px 18px}.cbody p{margin:0 0 10px}
 .codebox{display:flex;gap:10px;align-items:flex-start}.codebox pre{flex:1;min-width:0;background:var(--paper)}
@@ -110,7 +110,7 @@ input:disabled{opacity:.55}
 @media (prefers-color-scheme:dark){.pcard .ans:not(.ok){border-color:#ff8a80;color:#ff8a80}}
 .conn.on i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:8px}
 td.nw{white-space:nowrap}
-.st{font:12px var(--mono);border:1px solid;padding:2px 6px}.st.ok{color:var(--green)}.st.bad{color:#b42318}
+.st{font:12px var(--mono);border:1px solid;padding:2px 6px}.st.ok{color:var(--paper)}.st.bad{color:#b42318}
 .limgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
 .limrow{display:flex;align-items:baseline;gap:10px}.limrow input{font:600 40px/1 var(--head);width:150px;min-width:0;padding:6px 10px;background:var(--paper)}.limrow span{color:var(--dim)}
 @media (max-width:820px){.cab{grid-template-columns:1fr}.side{border-right:0;border-bottom:1px solid var(--ink);flex-direction:row;flex-wrap:wrap;padding:14px}.side .logo{width:100%;margin-bottom:8px}.side .me{margin-top:0;border-top:0;padding-top:4px;flex-direction:row;align-items:center;width:100%}.main{padding:0 16px 48px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics>div:nth-child(3){border-left:0}.metrics>div:nth-child(n+3){border-top:1px solid var(--ink)}input[type=text],input[type=password],select{min-width:0;width:100%}.ex,.pgrid,.limgrid{grid-template-columns:minmax(0,1fr)}.catalog{grid-template-columns:minmax(0,1fr)}.filters{flex-direction:row;flex-wrap:wrap}.filters button{border-bottom:0;border-right:1px solid var(--ink)}.codebox{flex-direction:column;align-items:stretch}.codebox pre{width:100%}}
@@ -131,8 +131,8 @@ function shell({ login, section, title, body }) {
 ${ICON_TAGS}
 <title>${esc(title)} · fleet</title>
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f7f5e4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#161614" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fcfbf8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10110f" media="(prefers-color-scheme: dark)">
 ${FONTS}
 <style>${CSS}${CABINET_CSS}</style>
 <script src="https://flisk.si/assets/footer.js" defer></script></head>

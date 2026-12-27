@@ -70,8 +70,7 @@ test('the Hindi dictionary translates the visible strings, and unknown strings s
   expect(Object.keys(STR.hi.states).sort()).toEqual(Object.keys(STR.en.states).sort());
   // A string with no Hindi entry is the English one.
   expect(STR.hi.footGithub).toBe(STR.en.footGithub);
-  expect(STR.hi.footCli).toBe(STR.en.footCli);
-  expect(STR.hi.apiLabel).toBe('API');
+  expect(STR.hi.footDevelopers).toBe(STR.en.footDevelopers);
   // Brand and API names are kept as they are.
   expect(STR.hi.s3t).toContain('POST /v1/pods');
   expect(STR.hi.s3t).toContain('pod_create');
@@ -82,7 +81,6 @@ test('the Hindi page chrome is Hindi, links back to English, and other pages sta
   expect(html).toContain('सामग्री पर जाएँ');
   expect(html).toContain('कीमतें · ');
   expect(html).toContain('<a href="/?lang=en" hreflang="en" lang="en"');
-  expect(html).toContain('<b>हिन्दी</b>');
   expect(html).toContain('<a class="brand" href="/hi/"');
   const docs = await (await get('/docs', { 'accept-language': 'hi' })).text();
   expect(docs).toContain('<html lang="en">');

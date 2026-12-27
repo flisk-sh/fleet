@@ -636,11 +636,16 @@ describe('provider status', () => {
     const home = await (await handle(new Request(`${ORIGIN}/`), {}, { providers: PROVIDERS })).text();
     expect(home).toContain(`${n.working} working · ${n.untested} untested · ${n.blocked} blocked`);
     expect(home).not.toMatch(/coming soon/i);
-    expect(home.match(/class="st ok"/g)).toHaveLength(n.working);
-    expect(home.match(/class="st untested"/g)).toHaveLength(n.untested);
-    expect(home.match(/class="st blocked"/g)).toHaveLength(n.blocked);
+    // the list of providers holds each one once, in the group of its state, and a blocked one says why
+    const list = home.slice(home.indexOf('<div class="dir">'), home.indexOf('<section id="race">'));
+    for (const k of ['working', 'untested', 'blocked']) {
+      const group = list.slice(list.indexOf(`<div class="${k}">`)).split('</ul>')[0];
+      expect(group.match(/<li /g)).toHaveLength(n[k]);
+      for (const p of table.filter((x) => x.status === k)) expect(group).toContain(`<b>${p.label}</b>`);
+    }
+    expect(list.match(/class="st blocked"/g)).toHaveLength(n.blocked);
     // the example route only ever shows a working provider starting the pod
-    const winner = home.match(/<li class="win"[^>]*><span>●<\/span><span[^>]*>[^]*?(?:alt|aria-label)="([^"]*) logo"/)[1];
+    const winner = home.match(/class="pod ok"[^>]*>[^]*?<b>([^<]*)<\/b>/)[1];
     expect(Object.keys(WORKING).map((k) => PROVIDERS[k].label)).toContain(winner);
     const cab = await (await handle(new Request(`${ORIGIN}/console?section=providers`, { headers: { cookie: (await makeSession({ SESSION_SECRET: 's3cret', PUBLIC_ORIGIN: ORIGIN }, 'octo')).split(';')[0] } }), { DB: db(), PUBLIC_ORIGIN: ORIGIN, SESSION_SECRET: 's3cret', PROVIDER_KEYS_SECRET: 'x'.repeat(40) }, { providers: PROVIDERS })).text();
     expect(cab).not.toMatch(/coming soon/i);

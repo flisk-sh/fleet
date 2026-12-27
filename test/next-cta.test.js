@@ -1,6 +1,7 @@
 // The home hero's free-key button is the predicted next action: one data-next-cta, a spinning rainbow border.
 import { describe, expect, test } from 'bun:test';
-import { homePage, CSS } from '../src/page.js';
+import { homePage } from '../src/home.js';
+import { CSS } from '../src/page.js';
 
 for (const lang of ['en', 'nl']) {
   describe(`next-cta on the ${lang} home page`, () => {

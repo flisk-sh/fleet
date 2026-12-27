@@ -8,7 +8,8 @@ import { CHECK_PATH, checkJwt, ownKeys, testersOf, tokenAccess } from './service
 import { personRoute } from './person.js';
 import { SERVER_CARD_PATHS, serverCardJson } from './server-card.js';
 import { bearer } from './auth.js';
-import { esc, homePage, messagePage, notFoundPage, shell } from './page.js';
+import { homePage } from './home.js';
+import { esc, messagePage, notFoundPage, shell } from './page.js';
 import { pickLang } from './i18n.js';
 import { docsPage, skillMd, DOCS_CSS } from './docs.js';
 import { pricingPage, PRICING_CSS } from './pricing.js';
@@ -40,7 +41,7 @@ const SECURITY = {
   'x-frame-options': 'DENY',
   'referrer-policy': 'same-origin',
   'strict-transport-security': 'max-age=31536000',
-  'content-security-policy': "default-src 'none'; style-src 'self' 'unsafe-inline' https://flisk.si; font-src 'self' https://raw.githubusercontent.com; script-src 'unsafe-inline' https://flisk.si https://flisk.sh; img-src 'self' data: https://flisk.si; form-action 'self' https://login.flisk.si https://github.com; connect-src 'self' https://analytics.flisk.si https://flisk.sh; frame-ancestors https://analytics.flisk.si; base-uri 'none'",
+  'content-security-policy': "default-src 'none'; style-src 'self' 'unsafe-inline' https://flisk.si; font-src 'self' https://raw.githubusercontent.com; script-src 'self' 'unsafe-inline' https://flisk.si https://flisk.sh; img-src 'self' data: https://flisk.si; form-action 'self' https://login.flisk.si https://github.com; connect-src 'self' https://analytics.flisk.si https://flisk.sh; frame-ancestors https://analytics.flisk.si; base-uri 'none'",
 };
 const json = (status, body) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });

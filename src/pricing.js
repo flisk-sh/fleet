@@ -108,16 +108,16 @@ export const PRICING_CSS = `
 input[type=range]{width:100%;accent-color:var(--green)}
 .seg{display:flex;flex-wrap:wrap}
 .wk{display:block;margin:0 0 22px;font-size:14px}.wk small{display:block;color:var(--dim);margin:4px 0 0 24px;max-width:46ch}.wk input{vertical-align:-2px;margin-right:6px}
-.seg button{font:12px/1 var(--mono);border:1px solid var(--ink);background:var(--card);padding:10px 12px;margin:0 -1px -1px 0;cursor:pointer}
+.seg button{font:12px/1 var(--mono);border:1px solid var(--line);background:var(--card);padding:10px 12px;margin:0 -1px -1px 0;cursor:pointer}
 .seg button.on{background:var(--ink);color:var(--paper)}
-.out{border:1px solid var(--ink);background:var(--card);padding:24px}
+.out{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:24px}
 .big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .big b{font:450 clamp(56px,7vw,96px)/1 var(--head);letter-spacing:-.016em}
 .big span{font-size:18px}
-.bars{margin-top:22px;border-top:1px solid var(--ink)}
+.bars{margin-top:22px;border-top:1px solid var(--line)}
 .brow .bn{display:flex;align-items:center;gap:8px;min-width:0}.brow .bn .plogo{flex-shrink:0}.brow.blk .bb i{background:none;border-right:2px dashed var(--ink)}.brow.blk{color:var(--dim)}
-.brow{display:grid;grid-template-columns:170px minmax(0,1fr) 84px 72px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ink);font:13px/1.3 var(--mono)}
-.brow .bb{height:14px;background:repeating-linear-gradient(90deg,var(--paper) 0 3px,transparent 3px 6px);border:1px solid var(--ink)}
+.brow{display:grid;grid-template-columns:170px minmax(0,1fr) 84px 72px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font:13px/1.3 var(--mono)}
+.brow .bb{height:14px;background:repeating-linear-gradient(90deg,var(--paper) 0 3px,transparent 3px 6px);border:1px solid var(--line)}
 .brow .bb i{display:block;height:100%;background:var(--ink)}
 .brow.win .bb i{background:var(--green)}
 .brow .bv{text-align:right}.brow .bx{text-align:right;color:var(--dim)}
