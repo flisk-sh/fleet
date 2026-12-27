@@ -21,7 +21,7 @@ describe('header login for the org bar', () => {
   test.each(['/', '/docs'])('signed in: %s carries the login, private and uncached', async (path) => {
     const res = await page(path, await cookieFor('octo-cat'));
     const html = await res.text();
-    expect(html).toContain('<span data-flisk-login hidden>octo-cat</span>');
+    expect(html).toContain('<span data-flisk-login data-flisk-as="7" hidden>octo-cat</span>');
     expect(html).not.toContain(HOOK);
     expect(html.match(/data-flisk-login/g).length).toBe(1);
     expect(res.headers.get('cache-control')).toBe('private, no-store');

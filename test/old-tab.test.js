@@ -48,3 +48,11 @@ test('Try it and the demo answer an old tab with JSON, and their addresses name 
   expect(await page(e, ben, 'try')).toContain("fetch('/console/try?as=2'");
   expect(await (await handle(new Request(`${O}/console/demo`, { headers: { cookie: ben } }), e)).text()).toContain("fetch('/console/demo?as=2'");
 });
+
+test('every page tells the header which account it was drawn for, so its Log out can say so', async () => {
+  const e = env(), cookie = await cookieOf(e, 'ada', 1);
+  for (const path of ['/', '/console']) {
+    const html = await (await handle(new Request(O + path, { headers: { cookie } }), e)).text();
+    expect(html.match(/<span data-flisk-login[^>]*>@?ada<\/span>/g)).toEqual([expect.stringContaining(' data-flisk-as="1"')]);
+  }
+});

@@ -4,4 +4,5 @@
 export const isOldTab = (url, session) => Boolean(session) && url.searchParams.has('as') && url.searchParams.get('as') !== String(session.id);
 export const forAccount = (page, id) => page
   .replace(/((?:<form\b[^>]*? method="post" |<button\b[^>]*? form)action="\/[^"?#]*)(?=["#])/g, `$1?as=${id}`)
+  .replace('<span data-flisk-login>', `<span data-flisk-login data-flisk-as="${id}">`)
   .replace(/(fetch\('\/console\/[a-z]+)'/g, `$1?as=${id}'`);
