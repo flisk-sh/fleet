@@ -136,7 +136,7 @@ ${ICON_TAGS}
 ${FONTS}
 <style>${CSS}${CABINET_CSS}</style>
 <script src="https://flisk.si/assets/footer.js" defer></script></head>
-<body>${SKIP_LINK}${FLISK_BAR}<div class="cab">
+<body>${SKIP_LINK}<script>window.fliskMenu={folded:true}</script>${FLISK_BAR}<div class="cab">
 <aside class="side">
 <a class="logo" href="/">fleet</a>
 ${nav}
