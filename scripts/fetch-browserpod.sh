@@ -3,13 +3,15 @@
 # sites (chat.flisk.si) load it from here. This fetches a pinned release of pod.js and its downloader (checked against
 # sha256), then the engine and Linux image (get.sh checks those). Nothing it fetches is in git. `wrangler deploy` runs it.
 set -eu
+# GitHub sometimes answers 503 for longer than a few seconds (fleet#307). Seven tries, with about a minute of waiting in all.
+RETRY="--retry 6 --retry-all-errors"
 mkdir -p "$(dirname "$0")/../web/browserpod"
 cd "$(dirname "$0")/../web/browserpod"
 TAG=v0.2.0
 BASE="https://raw.githubusercontent.com/flisk-sh/linux2wasm/$TAG"
 get() { # path-in-repo local-path sha256
   mkdir -p "$(dirname "$2")"
-  curl -fsSL --proto '=https' --retry 3 -o "$2.part" "$BASE/$1"
+  curl -fsSL --proto '=https' $RETRY -o "$2.part" "$BASE/$1"
   echo "$3  $2.part" | shasum -a 256 -c - >/dev/null || { echo "checksum mismatch: $1" >&2; rm -f "$2.part"; exit 1; }
   mv "$2.part" "$2"
 }
@@ -17,7 +19,13 @@ get pod.js pod.js 5291d811352282ef53f871b6c53602cb27ffe3ee41f3d51c51e72b178b6ad3
 get unkernel.js unkernel.js 10dc10d90e18c15df457e5138fc6d859b7da8991354982ea81c578b35f8405f0
 get index.html index.html a07fd822844850f3c1056deb4b3619d0358cea58daa950bee9864eb34642c261
 get vendor/get.sh vendor/get.sh 4d7c7d8f4fbf30649e4e536810aa84a262a438def0ff5a8c29b362d7ccc090bb
-sh vendor/get.sh
+# get.sh has only its own three short retries and is pinned, so it is called again here. It keeps the files it already has.
+for pause in 15 45 0; do
+  sh vendor/get.sh && break
+  [ "$pause" -gt 0 ] || exit 1
+  echo "vendor/get.sh failed, next try in $pause seconds" >&2
+  sleep "$pause"
+done
 
 # cfworker2browser (https://github.com/flisk-sh/cfworker2browser): runs a Cloudflare Worker in the visitor's tab. Plain JS files, served
 # next to the pod at /cfworker2browser/ so a page that loads the pod can load it too (same CSP and CORS).
@@ -25,7 +33,7 @@ cd ..
 CBASE="https://raw.githubusercontent.com/flisk-sh/cfworker2browser/v0.1.0/src"
 cget() { # name sha256
   mkdir -p cfworker2browser/src
-  curl -fsSL --proto '=https' --retry 3 -o "cfworker2browser/src/$1.part" "$CBASE/$1"
+  curl -fsSL --proto '=https' $RETRY -o "cfworker2browser/src/$1.part" "$CBASE/$1"
   echo "$2  cfworker2browser/src/$1.part" | shasum -a 256 -c - >/dev/null || { echo "checksum mismatch: $1" >&2; rm -f "cfworker2browser/src/$1.part"; exit 1; }
   mv "cfworker2browser/src/$1.part" "cfworker2browser/src/$1"
 }
