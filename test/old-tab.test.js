@@ -19,6 +19,7 @@ test('every form of the cabinet names its account, and Switch account opens the 
     const forms = html.match(/<form\b[^>]*method="post"[^>]*>/g);
     expect(forms.length).toBeGreaterThan(0);
     for (const f of forms) expect(f).toMatch(/action="[^"?#]+\?as=1["#]/);
+    for (const f of html.match(/formaction="[^"]*"/g) || []) expect(f).toContain('?as=1');
     expect(html).toContain('href="/auth/start?switch=1&amp;next=/console"');
   }
 });
