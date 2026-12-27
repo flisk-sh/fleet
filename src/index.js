@@ -604,7 +604,9 @@ async function handleCore(request, env = {}, opts = {}) {
 }
 
 // The second-level header carries an empty [data-flisk-login] element; for a signed-in visitor it is filled with the login, so the
-// org bar's profile icon can read it. Those responses are per-visitor, so they are private and never cached. Signed-out pages are untouched.
+// org bar's profile icon can read it. data-flisk-as is the account the page was drawn for: the bar sends it as ?as= with its Log out,
+// so an old tab cannot sign out an account that was switched to later (src/old-tab.js).
+// Those responses are per-visitor, so they are private and never cached. Signed-out pages are untouched.
 const LOGIN_HOOK = '<span data-flisk-login hidden></span>';
 const OLD_TAB = 'You switched to another account in another tab. Nothing was changed.';
 const namedForms = async (res, id) => ((res.headers.get('content-type') || '').startsWith('text/html') ? new Response(forAccount(await res.text(), id), res) : res);
@@ -617,11 +619,11 @@ export async function handle(request, env = {}, opts = {}) {
   }
   const res = own ? await namedForms(await route(request, env, opts), own.id) : await route(request, env, opts);
   if (request.method !== 'GET' || !/flisk_fleet=/.test(request.headers.get('cookie') || '') || !(res.headers.get('content-type') || '').startsWith('text/html')) return res;
-  const login = (await auth.read(request, { ...env, PUBLIC_ORIGIN: env.PUBLIC_ORIGIN || new URL(request.url).origin }))?.login;
-  if (!login) return res;
+  const person = own || (await auth.read(request, { ...env, PUBLIC_ORIGIN: env.PUBLIC_ORIGIN || new URL(request.url).origin }));
+  if (!person?.login) return res;
   const body = await res.text();
   if (!body.includes(LOGIN_HOOK)) return new Response(body, res);
-  const out = new Response(body.replace(LOGIN_HOOK, `<span data-flisk-login hidden>${esc(login)}</span>`), res);
+  const out = new Response(body.replace(LOGIN_HOOK, `<span data-flisk-login data-flisk-as="${esc(person.id)}" hidden>${esc(person.login)}</span>`), res);
   out.headers.set('cache-control', 'private, no-store');
   out.headers.append('vary', 'Cookie');
   return out;
