@@ -140,7 +140,7 @@ ${FONTS}
 <aside class="side">
 <a class="logo" href="/">fleet</a>
 ${nav}
-<div class="me"><span data-flisk-login>@${esc(login)}</span><form method="post" action="/auth/signout"><button class="b" type="submit">Sign out</button></form></div>
+<div class="me"><span data-flisk-login>@${esc(login)}</span><a class="b" href="/auth/start?switch=1&amp;next=/console">Switch account</a><form method="post" action="/auth/signout"><button class="b" type="submit">Sign out</button></form></div>
 </aside>
 <main class="main" id="main">
 <div class="ctop"><h1>${esc(title)} <span class="pill"><i></i>Beta</span></h1><a class="b" href="/">Home</a></div>
@@ -384,9 +384,13 @@ function trySection(prices, providers, connections = {}, defaultProvider = null)
 <script>
 (()=>{const P=${pages};const C=${conn};const L=${logos};const $=(i)=>document.getElementById(i);
 const store=(()=>{try{return window.localStorage}catch{return null}})();
+// A remembered key belongs to one account: its GitHub id is in the address of the page's forms (old-tab.js). A key from before goes to the
+// account that opens the page first.
+const slot=(p)=>'fleet_try_'+p+'@'+new URL(document.querySelector('.me form').action).searchParams.get('as');
+try{for(const k of Object.keys(store||{}))if(/^fleet_try_[a-z0-9]+$/.test(k)){store.setItem(slot(k.slice(10)),store.getItem(k));store.removeItem(k)}}catch{}
 const W=${windows};const LIN=$('cmd').value,PS='Get-ComputerInfo OsName, OsVersion, CsNumberOfLogicalProcessors, CsTotalPhysicalMemory | Format-List';
 $('win').addEventListener('change',()=>{const on=$('win').checked,c=$('cmd');if(c.value===(on?LIN:PS))c.value=on?PS:LIN});
-const load=()=>{const v=$('prov').value;$('winrow').hidden=!W.includes(v);if(!W.includes(v)&&$('win').checked)$('win').click();$('plogo').innerHTML=L[v]||'';const k=store&&store.getItem('fleet_try_'+v);$('pkey').value=k||'';$('remember').checked=!!k;$('getkey').href=P[v]||'#';$('getkey').style.display=P[v]?'':'none';$('pkey').disabled=v==='demo';$('pkey').placeholder=v==='demo'?'No key needed for the demo pod':C.includes(v)?'Connected: leave empty to use your saved key':'Your provider API key'};
+const load=()=>{const v=$('prov').value;$('winrow').hidden=!W.includes(v);if(!W.includes(v)&&$('win').checked)$('win').click();$('plogo').innerHTML=L[v]||'';const k=store&&store.getItem(slot(v));$('pkey').value=k||'';$('remember').checked=!!k;$('getkey').href=P[v]||'#';$('getkey').style.display=P[v]?'':'none';$('pkey').disabled=v==='demo';$('pkey').placeholder=v==='demo'?'No key needed for the demo pod':C.includes(v)?'Connected: leave empty to use your saved key':'Your provider API key'};
 if(!$('prov').querySelector('[selected]')&&C.length&&[...$('prov').options].some(o=>o.value===C[0]))$('prov').value=C[0];
 const label=()=>{const v=$('prov').value;$('go').textContent=v==='demo'?'Start demo pod':'Start '+(n=>n.endsWith(' pod')?n:n+' pod')($('prov').selectedOptions[0].textContent.split(' · ')[0])};
 $('prov').addEventListener('change',()=>{load();label()});load();label();
@@ -394,7 +398,7 @@ const s=(ms)=>ms==null?'—':(ms/1000).toFixed(1)+' s';
 $('try').addEventListener('submit',async(e)=>{e.preventDefault();const key=$('pkey').value.trim();const err=$('err');err.style.display='none';
 const isDemo=$('prov').value==='demo';$('pkey').disabled=isDemo;
 if(!key&&!isDemo&&!C.includes($('prov').value)){err.textContent='Paste your provider API key first, or connect this provider on the Providers page.';err.style.display='block';$('pkey').focus();return}
-try{if(store){if($('remember').checked)store.setItem('fleet_try_'+$('prov').value,key);else store.removeItem('fleet_try_'+$('prov').value)}}catch{}
+try{if(store){if($('remember').checked)store.setItem(slot($('prov').value),key);else store.removeItem(slot($('prov').value))}}catch{}
 $('go').textContent='Starting…';$('go').disabled=true;$('out').style.display='none';$('waitt').textContent='Starting a pod on '+$('prov').selectedOptions[0].textContent.split(' · ')[0];$('wait').style.display='block';
 try{const r=await fetch('/console/try',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({provider:$('prov').value,key,command:$('cmd').value,os:$('win').checked?'windows':'linux'})});
 const d=await r.json();
