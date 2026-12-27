@@ -6,7 +6,7 @@
 // A grant token manages keys and starts nothing. A key works on pods and makes no keys. Only hashes are stored.
 import { jwtVerify, SignJWT } from 'jose';
 import { sha256 } from './auth.js';
-import { minuteLimitState } from './limit.js';
+import { minuteLimitState, untilMidnight } from './limit.js';
 import { createPod, stopPod } from './route.js';
 import { connectedKeys, getDefaultProvider, getLimits, listConnections, podRef } from './store.js';
 import { vaultReady } from './vault.js';
@@ -51,7 +51,7 @@ const whole = (v, fallback, max) => (v === undefined ? fallback : Number.isInteg
 export async function startLink(env, request, body, { origin, now = Date.now() }) {
   const ip = request.headers.get('cf-connecting-ip') || 'unknown';
   const rate = await minuteLimitState(`link:${ip}`, { cache: env.LIMIT_CACHE, now, limit: LIMITS.linksPerMinute });
-  if (rate.over) return bad(429, 'slow_down', 'too many requests for a link from this address. Wait a minute');
+  if (rate.over) return { ...bad(429, 'slow_down', 'too many requests for a link from this address. Wait a minute'), retryAfter: rate.reset };
   const name = String(body?.name ?? 'agent');
   if (!NAME.test(name)) return bad(400, 'bad_name', 'name: 1 to 40 letters, digits, spaces, dots, dashes or underscores');
   const only = body?.for;
@@ -162,6 +162,14 @@ export async function grantState(env, g, now = Date.now()) {
   return { approved_by: g.login, name: g.name, ends: g.ends, limits: limitsOf(g), used_today_usd: usd(await spentToday(env, g.id, now)), open_pods: await openNow(env, g.id, now) };
 }
 
+// Seconds until a new key may be made: when the first live one ends, or tomorrow when the number of a day is used up.
+async function untilNextKey(env, grantId, now) {
+  const { today } = await env.DB.prepare('SELECT COUNT(*) AS today FROM fleet_agent_keys WHERE grant_id = ? AND created >= ?').bind(grantId, day(now)).first();
+  if (today >= LIMITS.keysPerDay) return untilMidnight(now);
+  const { ends } = await env.DB.prepare('SELECT MIN(expires) AS ends FROM fleet_agent_keys WHERE grant_id = ? AND expires > ?').bind(grantId, iso(now)).first();
+  return ends ? Math.max(1, Math.ceil((Date.parse(ends) - now) / 1000)) : 1;
+}
+
 export async function makeKey(env, g, body, now = Date.now()) {
   const name = String(body?.name ?? 'work');
   if (!NAME.test(name)) return bad(400, 'bad_name', 'name: 1 to 40 letters, digits, spaces, dots, dashes or underscores');
@@ -174,7 +182,7 @@ export async function makeKey(env, g, body, now = Date.now()) {
   const made = await env.DB.prepare(`INSERT INTO fleet_agent_keys (hash, id, grant_id, login, name, created, expires) SELECT ?, ?, ?, ?, ?, ?, ?
     WHERE (SELECT COUNT(*) FROM fleet_agent_keys WHERE grant_id = ? AND expires > ?) < ? AND (SELECT COUNT(*) FROM fleet_agent_keys WHERE grant_id = ? AND created >= ?) < ?`)
     .bind(hash, hash.slice(0, 12), g.id, g.login, name, iso(now), expires, g.id, iso(now), LIMITS.liveKeys, g.id, day(now), LIMITS.keysPerDay).run();
-  if (made.meta.changes !== 1) return bad(429, 'too_many_keys', `at most ${LIMITS.liveKeys} live keys and ${LIMITS.keysPerDay} new ones a day. End one with DELETE /v1/agent-keys/<id>`);
+  if (made.meta.changes !== 1) return { ...bad(429, 'too_many_keys', `at most ${LIMITS.liveKeys} live keys and ${LIMITS.keysPerDay} new ones a day. End one with DELETE /v1/agent-keys/<id>`), retryAfter: await untilNextKey(env, g.id, now) };
   return { status: 201, body: { key, id: hash.slice(0, 12), expires_at: expires } };
 }
 
@@ -234,7 +242,7 @@ export async function agentStart(env, { grant: g, keyId }, body, { providers, ct
     .bind(id, g.id, keyId, g.login, provider, cost, t, iso(now + minutes * 60_000), g.id, day(now), cost, g.usd_day_micro, g.id, t, LIMITS.open, g.id, day(now), LIMITS.startsPerDay, g.id, t).run();
   if (took.meta.changes !== 1) {
     if ((await openNow(env, g.id, now)) >= LIMITS.open) return no(409, 'too_many_open', `at most ${LIMITS.open} pods at once. Stop one first`);
-    if ((await spentToday(env, g.id, now)) + cost <= g.usd_day_micro) return no(429, 'too_many_starts', `at most ${LIMITS.startsPerDay} starts a day. It starts again at midnight UTC`);
+    if ((await spentToday(env, g.id, now)) + cost <= g.usd_day_micro) return { ...no(429, 'too_many_starts', `at most ${LIMITS.startsPerDay} starts a day. It starts again at midnight UTC`), retryAfter: untilMidnight(now) };
     return no(402, 'budget_reached', `the ${usd(g.usd_day_micro)} USD a day of this grant are used. It starts again at midnight UTC. Only a new approval gives more`);
   }
   const free = () => env.DB.prepare('UPDATE fleet_agent_starts SET stopped = ?, cost_micro = 0 WHERE id = ?').bind(iso(now), id).run();

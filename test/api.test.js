@@ -203,6 +203,7 @@ describe('free-plan guards and demo pods', () => {
     for (let i = 0; i < 120; i++) await req('GET', '/v1/nope');
     const r = await req('GET', '/v1/nope');
     expect(r.status).toBe(429);
+    expect(Number(r.headers.get('retry-after'))).toBeGreaterThan(0);
   });
   test('the daily pod cap answers 429 without starting anything', async () => {
     const { env, req } = await setup();
@@ -211,6 +212,7 @@ describe('free-plan guards and demo pods', () => {
     for (let i = 0; i < 300; i++) insert.run(`pod_${i}`, day);
     const r = await req('POST', '/v1/pods', {});
     expect(r.status).toBe(429);
+    expect(Number(r.headers.get('retry-after'))).toBeGreaterThan(0);
     expect((await r.json()).error).toContain('daily pod limit');
   });
   test('the demo provider is never in the price table', async () => {

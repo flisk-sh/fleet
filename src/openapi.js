@@ -9,6 +9,8 @@ const errorResponse = (description) => ({
   content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
 });
 
+const tooMany = (description) => ({ ...errorResponse(description), headers: { 'Retry-After': { description: 'Seconds to wait.', schema: { type: 'integer' } } } });
+
 const jsonResponse = (description, schema) => ({
   description,
   content: { 'application/json': { schema } },
@@ -28,7 +30,7 @@ const OK = jsonResponse('OK', { type: 'object' });
 const errors401_404_429 = {
   401: errorResponse('Missing, revoked or unknown fleet key.'),
   404: errorResponse('No such route, pod or provider.'),
-  429: errorResponse('Too many requests for this account (at most 120 a minute).'),
+  429: tooMany('Too many requests for this account (at most 120 a minute).'),
 };
 
 const operation = ({ operationId, summary, description, tags, security, parameters, requestBody, responses }) => ({
@@ -106,7 +108,7 @@ export const openapiDocument = {
         tags: ['Agent access'],
         security: [],
         requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { name: { type: 'string', description: 'What the agent calls itself, 1 to 40 characters.' }, for: { type: 'string', description: 'Only this GitHub name may approve. The link then works for 24 hours, not 10 minutes.' }, days: { type: 'integer', minimum: 1, maximum: 30 }, usd_per_day: { type: 'integer', minimum: 1, maximum: 5 } } } } } },
-        responses: { 200: jsonResponse('Show verification_uri_complete and user_code to the person.', { type: 'object' }), 400: errorResponse('A bad name or limit.'), 429: errorResponse('Too many links from this address.') },
+        responses: { 200: jsonResponse('Show verification_uri_complete and user_code to the person.', { type: 'object' }), 400: errorResponse('A bad name or limit.'), 429: tooMany('Too many links from this address.') },
       }),
     },
     '/v1/link/token': {
@@ -131,7 +133,7 @@ export const openapiDocument = {
         description: 'With the grant token (flg_). Returns a key (fla_) once. All keys of a grant share its budget, and a key makes no other key.',
         tags: ['Agent access'],
         requestBody: { required: false, content: { 'application/json': { schema: { type: 'object', properties: { name: { type: 'string' }, minutes: { type: 'integer', minimum: 1, maximum: 1440, default: 60 } } } } } },
-        responses: { 201: jsonResponse('The key, its id and when it ends.', { type: 'object' }), 401: errorResponse('The grant has ended.'), 429: errorResponse('Too many live keys, or too many made today.') },
+        responses: { 201: jsonResponse('The key, its id and when it ends.', { type: 'object' }), 401: errorResponse('The grant has ended.'), 429: tooMany('Too many live keys, or too many made today.') },
       }),
     },
     '/v1/agent-keys/{id}': {
@@ -170,7 +172,7 @@ export const openapiDocument = {
           201: jsonResponse('The pod started.', ref('Pod')),
           400: errorResponse('Bad size, no provider key, or an unknown provider or order entry.'),
           401: errorResponse('Missing, revoked or unknown fleet key.'),
-          429: errorResponse('Daily pod limit reached for this account.'),
+          429: tooMany('Daily pod limit reached for this account.'),
           502: errorResponse('No provider could start a pod (the failed list says why).'),
         },
       }),
@@ -213,7 +215,7 @@ export const openapiDocument = {
           401: errorResponse('Missing, revoked or unknown fleet key.'),
           404: errorResponse('No such pod.'),
           410: errorResponse('The pod is gone (stopped, expired or deleted).'),
-          429: errorResponse('Too many requests for this account.'),
+          429: tooMany('Too many requests for this account.'),
           502: errorResponse('The provider failed the call.'),
         },
       }),
@@ -233,7 +235,7 @@ export const openapiDocument = {
           400: errorResponse('A missing path.'),
           401: errorResponse('Missing, revoked or unknown fleet key.'),
           404: errorResponse('No such pod or no such file in the pod.'),
-          429: errorResponse('Too many requests for this account.'),
+          429: tooMany('Too many requests for this account.'),
           502: errorResponse('The provider failed the call.'),
         },
       }),
@@ -254,7 +256,7 @@ export const openapiDocument = {
           401: errorResponse('Missing, revoked or unknown fleet key.'),
           404: errorResponse('No such pod.'),
           422: errorResponse('The pod could not write the file.'),
-          429: errorResponse('Too many requests for this account.'),
+          429: tooMany('Too many requests for this account.'),
           502: errorResponse('The provider failed the call.'),
         },
       }),
@@ -276,7 +278,7 @@ export const openapiDocument = {
           400: errorResponse('An invalid port or a startup over 2000 characters.'),
           401: errorResponse('Missing, revoked or unknown fleet key.'),
           404: errorResponse('No such pod.'),
-          429: errorResponse('Too many requests for this account.'),
+          429: tooMany('Too many requests for this account.'),
           501: errorResponse('This provider cannot give a pod a public URL through fleet yet.'),
           502: errorResponse('The provider failed the call.'),
         },
@@ -294,7 +296,7 @@ export const openapiDocument = {
           400: errorResponse('No provider key sent for this pod\'s provider.'),
           401: errorResponse('Missing, revoked or unknown fleet key.'),
           404: errorResponse('No such pod.'),
-          429: errorResponse('Too many requests for this account.'),
+          429: tooMany('Too many requests for this account.'),
           502: errorResponse('The provider failed the call.'),
         },
       }),
@@ -316,7 +318,7 @@ export const openapiDocument = {
           400: errorResponse('The body is not JSON, or is not a JSON-RPC request.'),
           401: errorResponse('Missing, revoked or unknown fleet key.'),
           405: errorResponse('Only POST is allowed.'),
-          429: errorResponse('Too many requests for this account.'),
+          429: tooMany('Too many requests for this account.'),
         },
       }),
     },

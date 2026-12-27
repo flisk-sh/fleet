@@ -20,6 +20,9 @@ export async function minuteLimitState(login, { cache = globalThis.caches?.defau
   return { over: false, limit, remaining: limit, reset };
 }
 
+/** Whole seconds until the daily limits start again at 00:00 UTC, for Retry-After. */
+export const untilMidnight = (now = Date.now()) => Math.max(1, Math.ceil((864e5 - (now % 864e5)) / 1000));
+
 // Headers an agent reads to slow down before it is stopped: the RFC 9331-style RateLimit combined value,
 // the same three numbers under the older X-RateLimit- names, and nothing else. A 429 adds Retry-After.
 export function rateHeaders({ limit, remaining, reset }) {

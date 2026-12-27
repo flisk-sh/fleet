@@ -1,5 +1,6 @@
 // Routing: which provider starts a pod. Cheapest first among the providers the caller sent a key for; the next one when a provider fails.
 // Nothing is stored: the pod id carries the provider name and the provider's own id, so run and stop need no database.
+import { untilMidnight } from './limit.js';
 
 export const DEFAULT_SIZE = { cpu: 2, ram: 4 };
 
@@ -85,7 +86,8 @@ async function createPodInner(providers, keys, body, ctx = {}) {
   const lim = ctx.getLimits ? await ctx.getLimits() : ctx.limits;
   if (lim && (size.cpu > lim.maxCpu || size.ram > lim.maxRam)) return { status: 400, error: `over your own limit: at most ${lim.maxCpu} vCPU and ${lim.maxRam} GB a pod. Change it in the Console under Limits` };
   if (lim) size.ttl = lim.lifetimeMin * 60;
-  if (ctx.allowCreate && !(await ctx.allowCreate())) return { status: 429, error: 'daily pod limit reached for this account. It resets at midnight UTC; you can change it in the Console under Limits' };
+  const asked = Date.now();
+  if (ctx.allowCreate && !(await ctx.allowCreate())) return { status: 429, retryAfter: untilMidnight(asked), error: 'daily pod limit reached for this account. It resets at midnight UTC; you can change it in the Console under Limits' };
   const failed = [];
   for (const name of picked.order) {
     try {
