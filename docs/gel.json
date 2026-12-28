@@ -1,5 +1,6 @@
 {
   "mode": "block",
+  "finished": { "what": "Took a key, or the line that sets up their agent", "event": ["key_copied", "agent_line_copied"] },
   "guards": {
     "secret-scan": "block",
     "pinned-actions": "block",
