@@ -128,7 +128,7 @@ function calls(s, origin, prices) {
 }
 
 const end = (s, origin) => `<section class="end"><div class="wrap"><div><h2>${s.endH2}</h2>
-<div class="cmd"><code>set up ${esc(origin.replace(/^https?:\/\//, ''))}/SKILL.md</code><button type="button" data-copy="set up ${esc(origin)}/SKILL.md">${s.copy}</button></div>
+<div class="cmd"><code>set up ${esc(origin.replace(/^https?:\/\//, ''))}/SKILL.md</code><button type="button" data-flisk-event="agent_line_copied" data-copy="set up ${esc(origin)}/SKILL.md">${s.copy}</button></div>
 <p>${s.heroNote}</p>
 <div class="acts"><a class="b inv" href="/console?section=try">${s.ctaTry}</a><a class="b" href="/docs">${s.ctaDocs}</a></div></div>
 <span class="badge" aria-hidden="true"><img src="/icon.svg" width="118" height="118" alt=""></span></div></section>

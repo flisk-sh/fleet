@@ -288,7 +288,7 @@ function agentsBox(agents) {
 
 function keysSection({ keys, newKey, error, notice, agents = [] }) {
   const made = newKey
-    ? `<div class="box inv"><p style="margin:0 0 8px">New key. Copy it now: fleet keeps only a hash, so it can't be shown again.</p><code id="k">${esc(newKey)}</code><div class="row" style="margin-top:12px"><button class="b" onclick="navigator.clipboard.writeText(document.getElementById('k').textContent).then(()=>{this.textContent='Copied'},()=>{this.textContent='Copy failed'})">Copy key</button></div></div>`
+    ? `<div class="box inv"><p style="margin:0 0 8px">New key. Copy it now: fleet keeps only a hash, so it can't be shown again.</p><code id="k">${esc(newKey)}</code><div class="row" style="margin-top:12px"><button class="b" data-flisk-event="key_copied" onclick="navigator.clipboard.writeText(document.getElementById('k').textContent).then(()=>{this.textContent='Copied'},()=>{this.textContent='Copy failed'})">Copy key</button></div></div>`
     : '';
   const rows = keys
     .map(
@@ -441,7 +441,7 @@ finally{$('wait').style.display='none';label();$('go').disabled=false}});})();
 
 function docsSection(origin) {
   return `<div class="card"><div class="chead"><b>The full docs are public</b></div><div class="cbody"><p>Every call with curl, TypeScript and Python, the MCP set-up, errors and limits.</p><div class="row" style="margin-top:12px"><a class="b inv" href="/docs">Open the docs</a><a class="b" href="/SKILL.md">SKILL.md for agents</a></div></div></div>
-<div class="card"><div class="chead"><b>Give your agent one line</b></div><div class="cbody"><div class="codebox"><pre>set up ${esc(origin)}/SKILL.md</pre><button type="button" class="b" onclick="navigator.clipboard.writeText(this.previousElementSibling.textContent).then(()=>{this.textContent='Copied'},()=>{this.textContent='Copy failed'})">Copy</button></div></div></div>`;
+<div class="card"><div class="chead"><b>Give your agent one line</b></div><div class="cbody"><div class="codebox"><pre>set up ${esc(origin)}/SKILL.md</pre><button type="button" class="b" data-flisk-event="agent_line_copied" onclick="navigator.clipboard.writeText(this.previousElementSibling.textContent).then(()=>{this.textContent='Copied'},()=>{this.textContent='Copy failed'})">Copy</button></div></div></div>`;
 }
 
 // Usage, after Monid's: every start, run and stop, newest first.

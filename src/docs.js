@@ -266,7 +266,7 @@ ${nav}
 <section class="ep" id="start-here">
 <h2>Get started</h2>
 <p>Give your agent one line, and it sets itself up:</p>
-<div class="cmd"><code>set up ${esc(origin)}/SKILL.md</code><button type="button" data-copy="set up ${esc(origin)}/SKILL.md">Copy</button></div>
+<div class="cmd"><code>set up ${esc(origin)}/SKILL.md</code><button type="button" data-flisk-event="agent_line_copied" data-copy="set up ${esc(origin)}/SKILL.md">Copy</button></div>
 <p>Or by hand: make a fleet key in the <a href="/console?section=keys">Console</a>, get a key from at least one provider, and start a pod. To try with no provider account, send <code>X-Demo-Key: demo</code>.</p>
 </section>
 <section class="ep" id="headers"><h2>Keys and headers</h2><p>Connect each provider once on the Console's Providers page and fleet keeps the key encrypted, so calls need only the fleet key. Or send a provider key with each call in its header; header keys are never stored. A header key wins over a connected one.</p><div class="scroll"><table><tr><th>Header</th><th>What goes in it</th></tr>${HEADERS.map(([h, t, id, label]) => `<tr><td class="n"><span class="ptag">${id ? logoSvg(id, label, 18) : ''}${esc(h)}</span></td><td>${esc(t)}</td></tr>`).join('')}</table></div></section>
