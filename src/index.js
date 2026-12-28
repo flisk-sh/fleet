@@ -1,4 +1,5 @@
 import { traced } from './trace.js';
+import { fromBrowser } from './shared/trace.js';
 import { PROVIDERS } from './providers/index.js';
 import { createPod, publicUrl, readFile, runPod, stopPod, priceTable, writeFile, DEFAULT_SIZE } from './route.js';
 import { handleMcp } from './mcp.js';
@@ -295,7 +296,7 @@ async function handleCore(request, env = {}, opts = {}) {
     // The entry is keyed by this revision, so bump it whenever the page's HTML changes: a deploy then
     // shows at once, instead of phones keeping the old markup until the 6-hour entry expires.
     const cache = globalThis.caches?.default;
-    const key = new Request(new URL('/podlytics?rev=flisk-sans-v4', request.url).href);
+    const key = new Request(new URL('/podlytics?rev=flisk-sans-v5', request.url).href);
     const cached = cache && (await cache.match(key).catch(() => null));
     if (cached) return cached;
     const res = html(podlyticsPage(podlyticsData(providers, await measured(env))), 200, { 'cache-control': 'public, max-age=21600' });
@@ -632,6 +633,8 @@ export default {
     const waitUntil = ectx?.waitUntil ? (p) => ectx.waitUntil(p) : null;
     fillLater(env, waitUntil);
     cleanLater(env, waitUntil);
-    return withSecurityHeaders(await handle(request, env, { waitUntil }).catch((e) => (console.error('fleet failed:', e), json(500, { error: 'fleet failed' }))));
+    // A script of a page that fails in the visitor's browser goes to traces.flisk.si (src/shared/trace.js); the rest is src/trace.js.
+    const browser = await fromBrowser(request, { TRACES: env.TRACES_INTAKE, CF_VERSION_METADATA: env.CF_VERSION_METADATA }, ectx);
+    return withSecurityHeaders(browser ?? await handle(request, env, { waitUntil }).catch((e) => (console.error('fleet failed:', e), json(500, { error: 'fleet failed' }))));
   },
 };
