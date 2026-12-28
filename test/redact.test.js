@@ -48,14 +48,15 @@ describe('the old rows', () => {
   test('are cleaned in rounds; only the secret goes, and nothing else changes', async () => {
     const { env, all } = setup(1000);
     const before = all();
-    expect(await cleanCalls(env)).toBe(false);
+    const now = Date.parse(env.DB.raw.query("SELECT strftime('%Y-%m-%dT%H:%M:%SZ', 'now') AS t").get().t); // the migration's "for a day" starts on the database's clock
+    expect(await cleanCalls(env, now)).toBe(false);
     expect(all().filter((r) => r.detail.includes(VALUE)).length).toBe(50); // three rounds of 300
-    expect(await cleanCalls(env)).toBe(false); // it goes on for a day
+    expect(await cleanCalls(env, now)).toBe(false); // it goes on for a day
     expect(all()).toEqual(before.map((r) => ({ ...r, detail: r.detail.replace(VALUE, '<hidden>') })));
     env.DB.raw.exec(`INSERT INTO fleet_calls (login, at, kind, status, ms, detail) VALUES ('ana', 'x', 'run', 200, 5, 'API_KEY=${VALUE}')`);
-    await cleanCalls(env);
+    await cleanCalls(env, now);
     expect(JSON.stringify(all())).not.toContain(VALUE);
-    expect(await cleanCalls(env, Date.now() + 2 * 86400_000)).toBe(true);
+    expect(await cleanCalls(env, now + 2 * 86400_000)).toBe(true);
   });
   test('a database without the row or the table: nothing to do, or it is tried again', async () => {
     const { env } = setup(1);
