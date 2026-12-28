@@ -17,7 +17,7 @@ export const HI = {
   footBug: 'बग की सूचना दें',
   footStores: 'fleet क्या सहेजता है',
   legalLicence: 'MIT लाइसेंस',
-  title: 'fleet: हर एजेंट पॉड के लिए एक API',
+  title: 'Flisk fleet: हर एजेंट पॉड के लिए एक API',
   description: 'हर एजेंट पॉड के लिए एक API, HTTP या MCP पर। Fleet हर सैंडबॉक्स को उस सबसे सस्ते प्रदाता पर शुरू करता है जहाँ आपका खाता है, और एक के विफल होने पर अगले पर चला जाता है।',
   pill: (counts) => `सक्रिय · ${counts}`,
   h1: 'एक कुंजी।<br>एजेंट के लिए <span class="px">कंप्यूटर</span>।',
