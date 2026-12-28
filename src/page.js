@@ -183,6 +183,7 @@ return `<!doctype html>
 <html lang="${lang}">
 <head>
 <meta charset="utf-8">
+<script src="/api/trace.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script defer data-domain="fleet.flisk.si" src="https://flisk.sh/a.js"></script>
 <title>${esc(title)}</title>

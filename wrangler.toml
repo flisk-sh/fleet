@@ -28,6 +28,17 @@ directory = "./web"
 binding = "TRACES"
 service = "flisk-traces"
 
+# The way in without a key (flisk-sh/connectors ADR 0149), for errors of a page in the visitor's browser (src/shared/trace.js).
+[[services]]
+binding = "TRACES_INTAKE"
+service = "flisk-traces"
+entrypoint = "Intake"
+props = { app = "fleet" }
+
+# The commit of the running version, for those rows.
+[version_metadata]
+binding = "CF_VERSION_METADATA"
+
 # The count of MCP tool calls (src/counter.js), numbers only. Deploy creates the object.
 [[durable_objects.bindings]]
 name = "COUNTER"
