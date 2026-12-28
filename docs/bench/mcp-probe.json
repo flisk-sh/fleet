@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-12-24T14:18:20.813Z",
+  "measuredAt": "2026-12-28T07:16:00.125Z",
   "url": "https://fleet.flisk.si/mcp",
   "userAgent": "gel-mcp-probe/1.0 (+https://github.com/flisk-sh/gel)",
   "auth": "key",
@@ -11,7 +11,8 @@
   "protocol": {
     "modern": true,
     "legacy": true,
-    "negotiated": "2025-06-18"
+    "negotiated": "2025-06-18",
+    "repeats": true
   },
   "capabilities": [
     "tools"
@@ -20,14 +21,14 @@
     {
       "name": "pod_create",
       "title": "Pod create",
-      "descriptionLength": 158,
+      "descriptionLength": 169,
       "annotations": true,
       "readOnlyHint": false
     },
     {
       "name": "pod_run",
       "title": "Pod run",
-      "descriptionLength": 109,
+      "descriptionLength": 139,
       "annotations": true,
       "readOnlyHint": false
     },
@@ -74,7 +75,7 @@
       "required": false,
       "ok": true,
       "status": 200,
-      "ms": 190
+      "ms": 106
     },
     {
       "step": "initialize",
@@ -82,7 +83,7 @@
       "required": true,
       "ok": true,
       "status": 200,
-      "ms": 98
+      "ms": 37
     },
     {
       "step": "initialized",
@@ -90,7 +91,7 @@
       "required": true,
       "ok": true,
       "status": 202,
-      "ms": 28
+      "ms": 40
     },
     {
       "step": "tools/list",
@@ -98,7 +99,7 @@
       "required": true,
       "ok": true,
       "status": 200,
-      "ms": 85
+      "ms": 112
     },
     {
       "step": "tools/list (2026-07-28)",
@@ -106,7 +107,7 @@
       "required": true,
       "ok": true,
       "status": 200,
-      "ms": 47
+      "ms": 34
     },
     {
       "step": "GET",
@@ -114,7 +115,7 @@
       "required": true,
       "ok": true,
       "status": 405,
-      "ms": 17,
+      "ms": 30,
       "error": "undefined: undefined"
     }
   ]
