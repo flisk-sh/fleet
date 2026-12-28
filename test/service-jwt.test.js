@@ -13,7 +13,7 @@ const b64u = (bytes) => Buffer.from(bytes).toString('base64url');
 const priv = {};
 const pubs = {};
 beforeAll(async () => {
-  for (const name of ['ship', 'platform', 'learn', 'bot', 'connectors', 'chat-e2e']) {
+  for (const name of ['ship', 'platform', 'learn', 'bot', 'connectors', 'chat-e2e', 'code']) {
     const p = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);
     priv[name] = b64u(await crypto.subtle.exportKey('pkcs8', p.privateKey));
     pubs[`FS1_PUB_${name.toUpperCase().replace(/-/g, '_')}_${KID}`] = b64u(await crypto.subtle.exportKey('raw', p.publicKey));
@@ -55,6 +55,18 @@ describe('service JWTs on fleet', () => {
     expect((await go(e, 'platform', 'pod_stop', 'DELETE', `/v1/pods/${id}`, undefined, { login: 'mallory' })).status).toBe(404);
     expect((await go(e, 'platform', 'pod_stop', 'DELETE', `/v1/pods/${id}`)).status).toBe(200);
     expect((await (await go(e, 'platform', 'pod_list', 'GET', '/v1/pods')).json()).pods[0].status).toBe('stopped');
+  });
+
+  test('code gives a person a computer of their own, and cannot read files or reach another person', async () => {
+    const e = env();
+    expect((await go(e, 'code', 'connect_provider', 'PUT', '/v1/connections/fake', { key: 'provider-key-1234' })).status).toBe(200);
+    const { id } = await (await go(e, 'code', 'pod_create', 'POST', '/v1/pods', { provider: 'fake' })).json();
+    expect((await go(e, 'code', 'pod_run', 'POST', `/v1/pods/${id}/run`, { command: 'echo hi' })).status).toBe(200);
+    expect((await go(e, 'code', 'pod_read_file', 'GET', `/v1/pods/${id}/files?path=a`)).status).toBe(401);
+    expect((await go(e, 'code', 'disconnect_provider', 'DELETE', '/v1/connections/fake')).status).toBe(401);
+    expect((await go(e, 'code', 'pod_run', 'POST', `/v1/pods/${id}/run`, { command: 'ls' }, { login: 'mallory' })).status).toBe(404);
+    expect((await (await go(e, 'code', 'pod_list', 'GET', '/v1/pods', undefined, { login: 'mallory' })).json()).pods).toEqual([]);
+    expect((await go(e, 'code', 'pod_stop', 'DELETE', `/v1/pods/${id}`, undefined, { why: 'cleanup' })).status).toBe(200);
   });
 
   test("bot's computers use its owner's Daytona key, and nobody else gets it", async () => {

@@ -14,6 +14,9 @@ export const CALLERS = {
   connectors: { actions: [...POD, 'pod_share', 'pod_list', 'connections'], why: ['approved', 'cleanup'] },
   chat: { actions: [...POD, 'pod_share', 'connections', 'connect_provider'], why: ['person', 'cleanup'] },
   ship: { actions: ['pod_create', 'pod_run', 'pod_write_file', 'pod_share', 'pod_stop', 'pod_list', 'connections', 'connect_provider', 'disconnect_provider'], why: ['person', 'cleanup'] },
+  // code.flisk.si, the browser version of Flisk Code: one computer per signed-in person (flisk-sh/code ADR-186). It writes the
+  // start files and never reads one: the person's code reaches them through the app on the computer.
+  code: { actions: ['pod_create', 'pod_run', 'pod_write_file', 'pod_share', 'pod_stop', 'pod_list', 'connections', 'connect_provider'], why: ['person', 'cleanup'] },
   // platform.flisk.si shows a person their computers and stops one when they press the button (ADR 0132). It never starts one and never sees a key.
   platform: { actions: ['pod_list', 'connections', 'pod_stop'], why: ['person'] },
   learn: { actions: [...POD, 'connections', 'connect_provider'], why: ['person'] },
