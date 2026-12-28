@@ -24,7 +24,7 @@ export const SKIP_CSS = '.skip{position:absolute;left:12px;top:-64px;z-index:100
 // Public, indexable pages. Everything else (the Console, the API) stays out of search.
 export const PAGES = {
   '/': {
-    title: 'fleet: one API for every agent pod',
+    title: 'Flisk fleet: one API for every agent pod',
     description: 'One API for every agent pod, over HTTP or MCP. Fleet starts each sandbox on the cheapest provider you have an account at and moves on when one fails.',
   },
   '/nl': {

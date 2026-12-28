@@ -50,3 +50,7 @@ describe('not-found page', () => {
     expect(html).not.toMatch(/<(?:footer|script)\b|fonts\.googleapis\.com|data:image\//);
   });
 });
+
+test('the title of the home page names Flisk in every language', async () => {
+  for (const path of ['/', '/nl', '/hi/']) expect(await get(path), path).toMatch(/<title>[^<]*Flisk/);
+});
