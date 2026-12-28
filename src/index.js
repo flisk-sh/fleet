@@ -334,7 +334,10 @@ async function handleCore(request, env = {}, opts = {}) {
     const { user, next } = await auth.done(request, site);
     if (!env.DB || !user) return html(messagePage('Sign-in failed', 'The sign-in link expired. Start again.'), 400, { 'set-cookie': auth.clearState(site) });
     if (!(await recordSignIn(env, user))) return html(messagePage(...OTHER_ACCOUNT), 403, { 'set-cookie': auth.clearState(site) });
-    return auth.finish(site, user, safeNext(next));
+    // A new account has no key to manage yet, so it lands on the Get started steps, not on the key list.
+    const to = safeNext(next);
+    const first = to === '/console?section=keys' && !(await listKeys(env, user.login)).length && !(await listPods(env, user.login)).length;
+    return auth.finish(site, user, first ? '/console' : to);
   }
   if (request.method === 'POST' && path === '/auth/signout') {
     if (!auth.fromOurPages(request, site)) return html(messagePage('Not allowed', 'This form only works from fleet itself.'), 403);
