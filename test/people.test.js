@@ -25,8 +25,8 @@ const loginToken = async (user) => {
 };
 
 // The whole way: /auth/start, then back from login.flisk.si with its token.
-async function signIn(env, user) {
-  const start = await handle(new Request(`${ORIGIN}/auth/start?next=/console`), env);
+async function signIn(env, user, next = '/console') {
+  const start = await handle(new Request(`${ORIGIN}/auth/start?next=${encodeURIComponent(next)}`), env);
   const to = new URL(start.headers.get('location'));
   expect(to.origin).toBe('https://login.flisk.si');
   const back = new URL(to.searchParams.get('return'));
@@ -167,4 +167,11 @@ describe('filling ids for old rows', () => {
     env.DB.raw.exec(sql);
     expect(rows(env).map((r) => r.login)).toEqual(['octo', 'other']);
   });
+});
+
+test('the free-key button takes a new account to the Get started steps, and one with a key to its keys', async () => {
+  const env = newEnv();
+  expect((await signIn(env, { login: 'ada', id: 3, created_at: OLD }, '/console?section=keys')).headers.get('location')).toBe('/console');
+  oldKey(env, 'ada');
+  expect((await signIn(env, { login: 'ada', id: 3, created_at: OLD }, '/console?section=keys')).headers.get('location')).toBe('/console?section=keys');
 });
