@@ -23,6 +23,32 @@ const SECTIONS = [
   ['docs', 'Docs'],
 ];
 
+const PICTURES = { start: 'flisk-cli', overview: 'fleet', pods: 'control', usage: 'flisk-analytics', keys: 'login', try: 'live-preview', providers: 'host', limits: 'checks', docs: 'doc' };
+// The pages a person reads or sets once stand quietly at the foot of the side menu.
+const QUIET = ['limits', 'docs'];
+
+// What the Flisk side menu shows (flisk.si/assets/side.js): the pages of this cabinet, and what is true of them now.
+// A page without an answer has none to give.
+export function sideMenu({ section, keys, pods, connections = {} }) {
+  const now = summarize(pods);
+  const connected = Object.keys(connections).length;
+  const signals = {
+    pods: now.running ? { signal: `${now.running} running`, tone: 'good' } : { signal: 'None running' },
+    overview: now.startedToday ? { signal: `${now.startedToday} today` } : {},
+    keys: keys.length ? { signal: String(keys.length) } : {},
+    providers: connected ? { signal: `${connected} connected` } : {},
+  };
+  const row = ([id, label]) => ({ label, picture: PICTURES[id], href: `/console?section=${id}`, current: id === section, ...signals[id] });
+  const failed = now.failedToday;
+  return {
+    rows: SECTIONS.filter(([id]) => !QUIET.includes(id)).map(row),
+    foot: [...SECTIONS.filter(([id]) => QUIET.includes(id)).map(row), { label: 'Agent race', picture: 'games', href: '/console/demo' }],
+    ...(failed ? { alert: { title: failed === 1 ? 'A pod did not start today' : `${failed} pods did not start today`, action: 'See why', href: '/console?section=usage&only=errors' } } : {}),
+  };
+}
+// A name in it cannot close the script tag.
+const inScript = (data) => JSON.stringify(data).replace(/</g, '\\u003c');
+
 const SIGNUP = {
   boat: 'https://boat.dev',
   isorun: 'https://isorun.ai',
@@ -38,6 +64,8 @@ const CABINET_CSS = `
 .side a.on{background:var(--ink);color:var(--paper)}
 .side .me{margin-top:auto;padding-top:16px;border-top:1px solid var(--ink);display:flex;flex-direction:column;gap:10px;font:12px/1.2 var(--mono)}
 .side form{margin:0}
+/* The Flisk side menu says this while it stands beside the page: then it has these rows, and the column here goes. */
+[data-flisk-side=column] .cab{grid-template-columns:minmax(0,1fr)}[data-flisk-side=column] .side{display:none}
 .main{padding:0 40px 72px;min-width:0;max-width:none;margin:0;border:0}
 .ctop{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:26px 0 20px;border-bottom:1px solid var(--ink)}
 .ctop h1{font:450 clamp(32px,4vw,46px)/1 var(--head);letter-spacing:-.016em;margin:0;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
@@ -119,7 +147,7 @@ td.nw{white-space:nowrap}
 const when = (iso) => (iso ? iso.replace('T', ' ').slice(0, 16) + ' UTC' : 'never');
 const money = (n) => (n === null || n === undefined ? '—' : `$${Number(n).toFixed(3)}`);
 
-function shell({ login, section, title, body }) {
+function shell({ login, section, title, body, menu }) {
   const nav = SECTIONS.map(([id, label]) => `<a class="nav${id === section ? ' on' : ''}" href="/console?section=${id}">${esc(label)}</a>`).join('') + '<a class="nav" href="/console/demo">Agent race</a>';
   return `<!doctype html>
 <html lang="en">
@@ -136,7 +164,7 @@ ${ICON_TAGS}
 ${FONTS}
 <style>${CSS}${CABINET_CSS}</style>
 <script src="https://flisk.si/assets/footer.js" defer></script></head>
-<body>${SKIP_LINK}<script>window.fliskMenu={folded:true}</script>${FLISK_BAR}<div class="cab">
+<body>${SKIP_LINK}<script>window.fliskMenu=${inScript(menu)}</script>${FLISK_BAR}<div class="cab">
 <aside class="side">
 <a class="logo" href="/">fleet</a>
 ${nav}
@@ -469,5 +497,5 @@ export function cabinetPage({ origin, login, section, agents = [], keys, pods, c
                   : id === 'limits'
                     ? limitsSection(limits, { error, saved })
                     : docsSection(origin);
-  return shell({ login, section: id, title, body });
+  return shell({ login, section: id, title, body, menu: sideMenu({ section: id, keys, pods, connections }) });
 }
