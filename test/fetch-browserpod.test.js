@@ -40,3 +40,9 @@ test("the pinned get.sh is called again after a failure, and the rest still runs
 test("after the third failure the deploy stops", () => {
   expect(run(3)).toMatchObject({ exitCode: 1, gets: 3, last: false });
 });
+
+test("no download follows a branch that can move", () => {
+  const { curls } = run(0);
+  expect(curls.filter((l) => l.includes("copy/v86")).length).toBe(2);
+  for (const line of curls) expect(line).toMatch(/\/(v\d+\.\d+\.\d+|[0-9a-f]{40})\//);
+});

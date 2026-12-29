@@ -19,6 +19,16 @@ get pod.js pod.js 5291d811352282ef53f871b6c53602cb27ffe3ee41f3d51c51e72b178b6ad3
 get unkernel.js unkernel.js 10dc10d90e18c15df457e5138fc6d859b7da8991354982ea81c578b35f8405f0
 get index.html index.html a07fd822844850f3c1056deb4b3619d0358cea58daa950bee9864eb34642c261
 get vendor/get.sh vendor/get.sh 4d7c7d8f4fbf30649e4e536810aa84a262a438def0ff5a8c29b362d7ccc090bb
+# get.sh takes the two BIOS files from the master branch of copy/v86, which moved on 2026-12-29 and broke the build. The
+# same files come from a fixed commit here, and get.sh then finds them in place. Drop this when linux2wasm pins them itself.
+V86="https://raw.githubusercontent.com/copy/v86/b8a39b11dd2076870699e6cac053556271b9bfab/bios"
+bios() { # name sha256
+  curl -fsSL --proto '=https' $RETRY -o "vendor/$1.part" "$V86/$1"
+  echo "$2  vendor/$1.part" | shasum -a 256 -c - >/dev/null || { echo "checksum mismatch: $1" >&2; rm -f "vendor/$1.part"; exit 1; }
+  mv "vendor/$1.part" "vendor/$1"
+}
+bios seabios.bin 73e3f359102e3a9982c35fce98eb7cd08f18303ac7f1ba6ebfbe6cdc1c244d98
+bios vgabios.bin a4bc0d80cc3ca028c73dafa8fee396b8d054ce87ebd8abfbd31b06b437607880
 # get.sh has only its own three short retries and is pinned, so it is called again here. It keeps the files it already has.
 for pause in 15 45 0; do
   sh vendor/get.sh && break
