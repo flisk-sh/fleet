@@ -344,6 +344,9 @@ async function handleCore(request, env = {}, opts = {}) {
     return redirect('/', { 'set-cookie': auth.signOut(site) });
   }
 
+  // One address for API keys on every Flisk site (flisk-sh/.github docs/GLOSSARY.md).
+  if (request.method === 'GET' && (path === '/keys' || path === '/console/keys')) return redirect('/console?section=keys');
+
   // ---- cabinet
   if (path === '/console' || path.startsWith('/console/')) {
     if (!env.DB) return html(messagePage('Sign-in is not set up', 'This copy of fleet has no key store yet.'), 503);
@@ -500,7 +503,7 @@ async function handleCore(request, env = {}, opts = {}) {
   if (service) await noteLogin(env, service.login); // a service sends only the name; the fill adds the id
   const access = agent || service || (await accessForKey(env, sent));
   const login = access?.login;
-  if (!login) return json(401, { error: `missing, revoked or unknown fleet key. An agent gets access by itself: POST ${origin}/v1/link, and one person presses Approve. A person makes a key at ${origin}/console?section=keys and sends it as "Authorization: Bearer fleet_..."`, code: 'no_key', next: { method: 'POST', url: `${origin}/v1/link`, body: { name: 'my-agent' }, docs: `${origin}/SKILL.md` } });
+  if (!login) return json(401, { error: `missing, revoked or unknown fleet key. An agent gets access by itself: POST ${origin}/v1/link, and one person presses Approve. A person makes a key at ${origin}/keys and sends it as "Authorization: Bearer fleet_..."`, code: 'no_key', next: { method: 'POST', url: `${origin}/v1/link`, body: { name: 'my-agent' }, docs: `${origin}/SKILL.md` } });
   // Every answer below carries the account's rate-limit headers, and a 429 adds Retry-After, so an agent can
   // slow down before it is stopped (RFC 9331 RateLimit names and the older X-RateLimit- ones).
   const rate = await minuteLimitState(agent ? `grant:${agent.grant.id}` : login, { cache: env.LIMIT_CACHE, ...(agent && { limit: LIMITS.perMinute }) });

@@ -21,7 +21,7 @@ export function serverCard(origin) {
         headers: [
           {
             name: 'Authorization',
-            description: `A fleet key, sent as "Bearer fleet_...". Create one at ${origin}/console?section=keys. A read-only key may call only the tools marked readOnlyHint.`,
+            description: `A fleet key, sent as "Bearer fleet_...". Create one at ${origin}/keys. A read-only key may call only the tools marked readOnlyHint.`,
             isRequired: true,
             isSecret: true,
             value: 'Bearer {fleet_key}',
