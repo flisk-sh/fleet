@@ -15,7 +15,7 @@ Cloudflare Worker.
 
 ## Quickstart
 
-Make a fleet key in the Console (${SITE}/console?section=keys), connect a provider once there, or send that provider's
+Make a fleet key in the Console (${SITE}/keys), connect a provider once there, or send that provider's
 key with each call. Then start a pod:
 
 \`\`\`bash
