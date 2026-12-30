@@ -1,5 +1,6 @@
 import { test, expect } from 'bun:test';
 import { check, core, score, run } from '../scripts/grasp.mjs';
+import { fileURLToPath } from 'node:url';
 
 test('core is the first sentence', () => {
   expect(core('Run a pod. It costs little. More text.')).toBe('Run a pod.');
@@ -33,7 +34,7 @@ test('empty text blocks', () => {
 });
 
 test('every text in this repo passes the grasp guard', async () => {
-  const r = await run(new URL('..', import.meta.url).pathname);
+  const r = await run(fileURLToPath(new URL('..', import.meta.url)));
   expect(r.failures).toEqual([]);
   expect(r.checked).toBeGreaterThan(20);
 });
