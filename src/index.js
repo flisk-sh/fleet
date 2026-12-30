@@ -101,11 +101,14 @@ const out = (r) =>
     r.retryAfter,
   );
 
+// The list of events was called "usage" until 2026-12-30, and its old links go on working.
+const sectionOf = (asked) => (asked === 'usage' ? 'activity' : asked || 'auto');
+
 async function cabinet(env, origin, login, section, providers, extra = {}) {
   const [keys, pods, calls, limits] = await Promise.all([
     extra.keys ? extra.keys : listKeys(env, login),
     listPods(env, login),
-    section === 'usage' ? listCalls(env, login, { errorsOnly: extra.errorsOnly }) : [],
+    section === 'activity' ? listCalls(env, login, { errorsOnly: extra.errorsOnly }) : [],
     extra.limits ? extra.limits : getLimits(env, login),
   ]);
   const connections = vaultReady(env) ? await listConnections(env, login) : {};
@@ -345,6 +348,8 @@ async function handleCore(request, env = {}, opts = {}) {
   }
 
   // One address for API keys on every Flisk site (flisk-sh/.github docs/GLOSSARY.md).
+  // The one address of usage on every Flisk site (flisk-sh/.github ADR-0022). Fleet has a list of events, not usage.
+  if (request.method === 'GET' && path === '/usage') return redirect('https://platform.flisk.si/usage');
   if (request.method === 'GET' && (path === '/keys' || path === '/console/keys')) return redirect('/console?section=keys');
 
   // ---- cabinet
@@ -379,7 +384,7 @@ async function handleCore(request, env = {}, opts = {}) {
       return html(approvePage({ ...(await linkPage(env, { login, r: url.searchParams.get('r'), providers })), limits: LIMITS }), 200, APPROVE_HEADERS);
     }
     if (request.method === 'GET' && path === '/console') {
-      return cabinet(env, origin, login, url.searchParams.get('section') || 'auto', providers, { errorsOnly: url.searchParams.get('only') === 'errors', pod: (url.searchParams.get('pod') || '').length <= 200 ? url.searchParams.get('pod') : null });
+      return cabinet(env, origin, login, sectionOf(url.searchParams.get('section')), providers, { errorsOnly: url.searchParams.get('only') === 'errors', pod: (url.searchParams.get('pod') || '').length <= 200 ? url.searchParams.get('pod') : null });
     }
     if (request.method === 'POST') {
       if (!auth.fromOurPages(request, site)) return html(messagePage('Not allowed', 'This form only works from fleet itself.'), 403);

@@ -111,7 +111,7 @@ describe('cabinet', () => {
       ['providers', 'X-mid-Key'],
       ['docs', 'SKILL.md'],
       ['start', 'Set up your'],
-      ['usage', 'No calls yet'],
+      ['activity', 'No calls yet'],
       ['limits', 'Save limits'],
     ]) {
       const r = await page('GET', `/console?section=${section}`);
@@ -294,6 +294,12 @@ describe('screens from the owner: get started, catalog, usage, limits, pricing, 
     const errors = await (await page('GET', '/console?section=usage&only=errors')).text();
     expect(errors).toContain('502');
     expect(errors).not.toContain('>201<');
+  });
+  test('old usage addresses still work: the list is Activity, and /usage leads to Platform', async () => {
+    const { page } = await setup();
+    expect(await (await page('GET', '/console?section=usage')).text()).toContain('Activity');
+    const res = await page('GET', '/usage');
+    expect([res.status, res.headers.get('location')]).toEqual([303, 'https://platform.flisk.si/usage']);
   });
   test('the pod list says when fleet noticed that a pod was gone', async () => {
     const { req } = await setup();
@@ -608,7 +614,7 @@ describe('pod history', () => {
 
 test('every inline page script parses', async () => {
   const { page } = await setup();
-  for (const section of ['start', 'overview', 'pods', 'usage', 'keys', 'try', 'providers', 'limits', 'docs']) {
+  for (const section of ['start', 'overview', 'pods', 'activity', 'usage', 'keys', 'try', 'providers', 'limits', 'docs']) {
     const html = await (await page('GET', `/console?section=${section}`)).text();
     for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) expect(() => new Function(m[1])).not.toThrow();
   }

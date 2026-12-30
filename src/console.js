@@ -15,7 +15,7 @@ const SECTIONS = [
   ['start', 'Get started'],
   ['overview', 'Overview'],
   ['pods', 'Pods'],
-  ['usage', 'Usage'],
+  ['activity', 'Activity'],
   ['keys', 'API keys'],
   ['try', 'Try a pod'],
   ['providers', 'Providers'],
@@ -23,7 +23,7 @@ const SECTIONS = [
   ['docs', 'Docs'],
 ];
 
-const PICTURES = { start: 'flisk-cli', overview: 'fleet', pods: 'control', usage: 'flisk-analytics', keys: 'login', try: 'live-preview', providers: 'host', limits: 'checks', docs: 'doc' };
+const PICTURES = { start: 'flisk-cli', overview: 'fleet', pods: 'control', activity: 'flisk-analytics', keys: 'login', try: 'live-preview', providers: 'host', limits: 'checks', docs: 'doc' };
 // The pages a person reads or sets once stand quietly at the foot of the side menu.
 const QUIET = ['limits', 'docs'];
 
@@ -43,7 +43,7 @@ export function sideMenu({ section, keys, pods, connections = {} }) {
   return {
     rows: SECTIONS.filter(([id]) => !QUIET.includes(id)).map(row),
     foot: [...SECTIONS.filter(([id]) => QUIET.includes(id)).map(row), { label: 'Agent race', picture: 'games', href: '/console/demo' }],
-    ...(failed ? { alert: { title: failed === 1 ? 'A pod did not start today' : `${failed} pods did not start today`, action: 'See why', href: '/console?section=usage&only=errors' } } : {}),
+    ...(failed ? { alert: { title: failed === 1 ? 'A pod did not start today' : `${failed} pods did not start today`, action: 'See why', href: '/console?section=activity&only=errors' } } : {}),
   };
 }
 // A name in it cannot close the script tag.
@@ -445,15 +445,15 @@ function docsSection(origin) {
 <div class="card"><div class="chead"><b>Give your agent one line</b></div><div class="cbody"><div class="codebox"><pre>set up ${esc(origin)}/SKILL.md</pre><button type="button" class="b" data-flisk-event="agent_line_copied" onclick="navigator.clipboard.writeText(this.previousElementSibling.textContent).then(()=>{this.textContent='Copied'},()=>{this.textContent='Copy failed'})">Copy</button></div></div></div>`;
 }
 
-// Usage, after Monid's: every start, run and stop, newest first.
-function usageSection(calls, errorsOnly) {
+// Activity, after Monid's: every start, run and stop, newest first.
+function activitySection(calls, errorsOnly) {
   const badge = (st) => `<span class="st ${st >= 400 ? 'bad' : 'ok'}">${st}</span>`;
   const rows = calls
     .map(
       (c) => `<tr><td class="nw">${when(c.at)}</td><td class="n">${esc(c.kind)}</td><td>${c.provider ? ptag(c.provider) : c.kind === 'start' && c.status >= 400 ? 'none started' : '—'}</td><td class="n">${esc(c.ref || '—')}</td><td>${badge(c.status)}</td><td class="n nw">${(c.ms / 1000).toFixed(1)} s</td><td class="n">${esc(c.detail || '')}</td><td>${c.exit_code ?? ''}</td><td>${esc(tidyError(c.error))}</td></tr>`,
     )
     .join('');
-  return `<div class="row"><a class="b${errorsOnly ? '' : ' on'}" href="/console?section=usage">All</a><a class="b${errorsOnly ? ' on' : ''}" href="/console?section=usage&only=errors">Errors</a><a class="b" style="margin-left:auto" href="/console?section=usage${errorsOnly ? '&only=errors' : ''}">Refresh</a></div>
+  return `<div class="row"><a class="b${errorsOnly ? '' : ' on'}" href="/console?section=activity">All</a><a class="b${errorsOnly ? ' on' : ''}" href="/console?section=activity&only=errors">Errors</a><a class="b" style="margin-left:auto" href="/console?section=activity${errorsOnly ? '&only=errors' : ''}">Refresh</a></div>
 ${calls.length ? `<div class="scroll" style="margin-top:18px"><table><tr><th>Time</th><th>Call</th><th>Provider</th><th>Pod</th><th>Status</th><th>Took</th><th>Command or file</th><th>Exit</th><th>Error</th></tr>${rows}</table></div><p class="note">The last ${calls.length} calls${errorsOnly ? ' that failed' : ''}, from the API, MCP and Try a pod.</p>` : `<div class="box"><b>${errorsOnly ? 'No failed calls' : 'No calls yet'}</b><p class="note">Every pod start, run and stop shows up here with its status and how long it took.</p></div>`}`;
 }
 
@@ -493,8 +493,8 @@ export function cabinetPage({ origin, login, section, agents = [], keys, pods, c
               ? providersSection(prices, providers, { connections, canConnect, notice, error, answer, defaultProvider })
               : id === 'start'
                 ? startSection(origin, keys, pods, connections)
-                : id === 'usage'
-                  ? usageSection(calls, errorsOnly)
+                : id === 'activity'
+                  ? activitySection(calls, errorsOnly)
                   : id === 'limits'
                     ? limitsSection(limits, { error, saved })
                     : docsSection(origin);
