@@ -703,7 +703,7 @@ ${FLISK_BAR}
 <p class="note">${measuredAny ? 'Speed and success: every pod call through fleet in the last 30 days, all accounts summed.' : 'No pod calls measured yet. Start one and it shows up here.'} Free credits are not counted.</p>
 </aside>
 </div>
-<div class="ft"><span>Prices from each provider's own page · speed from fleet's call log · <a href="https://github.com/flisk-sh/fleet">source</a></span><a href="/console?section=try">Try a pod on fleet →</a></div>
+<div class="ft"><span>Prices from each provider's own page · speed from fleet's call log · <a href="https://github.com/flisk-sh/fleet">source</a></span><a href="/try">Try a pod on fleet →</a></div>
 <div id="tip" hidden></div>
 <script>var __name=function(f){return f};(${client.toString()})(${safe(data)},${safe(PL_SIZES)});</script>
 </body>

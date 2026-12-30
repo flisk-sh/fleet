@@ -22,7 +22,7 @@ export function approvePage({ link, r, login, wrongPerson, accounts, limits }) {
   if (!link) return page('Link ended', '<h1>This link has ended</h1><p>A link works only once, for 24 hours when it was made for one person and for 10 minutes when it was not. Ask the agent for a new one.</p>');
   if (wrongPerson) return page('For somebody else', `<h1>This link is for ${esc(link.only)}</h1><p>You are signed in as ${esc(login)}. Nothing was changed.</p>`);
   const asked = `<p class="m">Asked ${esc(new Date(link.at).toISOString().slice(0, 16).replace('T', ' '))} UTC${link.from ? ` from ${esc(link.from)}` : ''}. The agent calls itself <b>${esc(link.name)}</b>, and nobody checked that.</p>`;
-  if (!accounts.length) return page('Connect an account first', `<h1>Connect E2B first</h1><p>This agent needs a computer, and a computer runs on an account of yours. Connect E2B once, then open this link again.</p>${asked}<a class="b go" href="/console?section=providers">Connect E2B</a>`);
+  if (!accounts.length) return page('Connect an account first', `<h1>Connect E2B first</h1><p>This agent needs a computer, and a computer runs on an account of yours. Connect E2B once, then open this link again.</p>${asked}<a class="b go" href="/providers">Connect E2B</a>`);
   const who = accounts.join(' or ');
   return page('Let an agent start computers?', `<h1>Let a program spend on your ${esc(who)} account?</h1>
 <p>It can start small computers there and run anything on them. It never sees your ${esc(who)} key.</p>${asked}
@@ -35,9 +35,9 @@ export function approvePage({ link, r, login, wrongPerson, accounts, limits }) {
 }
 
 export function decidedPage({ error, done, name }) {
-  if (error) return page('Not done', `<h1>Nothing was allowed</h1><p>${esc(error)}</p><a class="b" href="/console?section=keys">Open the Console</a>`);
+  if (error) return page('Not done', `<h1>Nothing was allowed</h1><p>${esc(error)}</p><a class="b" href="/keys">Open the Console</a>`);
   if (done === 'ended') return page('Ended', `<h1>This access has ended</h1><p>${esc(name)} can start nothing.</p>`);
   return done === 'approved'
-    ? page('Approved', `<h1>Done. ${esc(name)} goes on by itself</h1><p>You can close this page. There is nothing to copy.</p><a class="b" href="/console?section=keys">See or end its access</a>`)
+    ? page('Approved', `<h1>Done. ${esc(name)} goes on by itself</h1><p>You can close this page. There is nothing to copy.</p><a class="b" href="/keys">See or end its access</a>`)
     : page('Denied', `<h1>Denied</h1><p>${esc(name)} got nothing.</p>`);
 }

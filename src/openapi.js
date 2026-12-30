@@ -329,7 +329,7 @@ export const openapiDocument = {
         type: 'http',
         scheme: 'bearer',
         bearerFormat: 'fleet_...',
-        description: 'A fleet key made in the Console at /console?section=keys. Send it as "Authorization: Bearer fleet_...".',
+        description: 'A fleet key made in the Console at /keys. Send it as "Authorization: Bearer fleet_...".',
       },
     },
     schemas: {

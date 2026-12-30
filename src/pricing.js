@@ -75,7 +75,7 @@ export function pricingPage(origin, providers, shellFn) {
 <li>Daytona allows at most 4 vCPU and 8 GB a pod; a new account has 10 vCPU across all pods at once.</li>
 <li>Free credits (Daytona $200, E2B $100, Isorun $50) are not taken off. Prices as read from each provider's page on 12 Nov 2026.</li>
 </ul>
-<div class="cta-row" style="margin-top:22px"><a class="b inv" href="/console?section=try">Try a demo pod</a><a class="b" href="/docs">Read the docs</a></div>
+<div class="cta-row" style="margin-top:22px"><a class="b inv" href="/try">Try a demo pod</a><a class="b" href="/docs">Read the docs</a></div>
 </section>
 <script>
 (()=>{const D=${JSON.stringify(data)};const S=${JSON.stringify(SIZES)};

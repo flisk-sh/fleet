@@ -27,7 +27,7 @@ describe('free-key button on the home hero', () => {
     const res = await handle(new Request(`https://fleet.test${href}`), env);
     expect(res.status).toBe(302);
     expect(res.headers.get('location')).toContain('https://login.flisk.si/start?return=');
-    expect(res.headers.getSetCookie().join(';')).toContain('.%2Fconsole%3Fsection%3Dkeys');
+    expect(res.headers.getSetCookie().join(';')).toContain('.%2Fkeys');
   });
 });
 
@@ -36,6 +36,6 @@ describe('shared bar key button', () => {
     const html = homePage({ origin: 'https://fleet.flisk.si', prices: [], size: 'small' });
     expect(/<script src="https:\/\/flisk\.si\/assets\/bar\.js"[^>]* data-free-key[ >]/.test(html)).toBe(true);
     // Fleet hands out its own keys: the pill must stay on fleet, not go to inference.flisk.si.
-    expect(html).toContain('data-key-url="/console?section=keys"');
+    expect(html).toContain('data-key-url="/keys"');
   });
 });

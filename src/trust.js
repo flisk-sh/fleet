@@ -23,7 +23,7 @@ export function developersPage() {
 </section>
 <section class="sec">
 <h2>Get a key and try it</h2>
-<p>Sign in with GitHub and make a fleet key in <a href="/console?section=keys">the Console</a>. Connect at least one provider once there, or send a provider key with each call. To try the whole flow with no provider account, use <a href="/console?section=try">the try-a-pod page</a> in the Console, or watch <a href="/demo">the recorded demo</a> of six agents in six pods. Send <code>X-Demo-Key: demo</code> to get a simulated pod from the API.</p>
+<p>Sign in with GitHub and make a fleet key in <a href="/keys">the Console</a>. Connect at least one provider once there, or send a provider key with each call. To try the whole flow with no provider account, use <a href="/try">the try-a-pod page</a> in the Console, or watch <a href="/demo">the recorded demo</a> of six agents in six pods. Send <code>X-Demo-Key: demo</code> to get a simulated pod from the API.</p>
 </section>
 <section class="sec">
 <h2>MCP</h2>

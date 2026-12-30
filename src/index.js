@@ -86,9 +86,25 @@ const readJson = async (request) => {
 };
 
 // Only our own Console pages: never another site, never a protocol-relative "//host".
+// The console's pages: each has its own path (flisk-sh/.github ADR-0024). /console picks the first one to show.
+const PAGES = ['start', 'overview', 'pods', 'activity', 'keys', 'try', 'providers', 'limits', 'link'];
+const NEXT = new RegExp(`^/(console|${PAGES.join('|')})(\\?[\\w=&%.-]*)?$`);
+
+/** The path of an address these pages had before, `/console?section=x` or `/console/x`; null when it is not one. */
+function oldPage(url) {
+  const under = /^\/console\/([a-z]+)$/.exec(url.pathname)?.[1];
+  const asked = under ?? (url.pathname === '/console' ? url.searchParams.get('section') : null);
+  if (asked === null || (under && !PAGES.includes(under))) return null;
+  const name = asked === 'usage' ? 'activity' : asked;
+  const query = new URLSearchParams(url.searchParams);
+  query.delete('section');
+  const to = name === 'docs' ? '/docs' : PAGES.includes(name) ? `/${name}` : '/console';
+  return `${to}${query.size ? `?${query}` : ''}`;
+}
+
 export function safeNext(next) {
   const n = String(next || '');
-  return /^\/console(\?[\w=&%.-]*)?$/.test(n) ? n : '/console';
+  return NEXT.test(n) ? n : '/console';
 }
 
 // A 404 kept its "error" string and gained a machine-readable code and a hint; no other status changes shape.
@@ -100,9 +116,6 @@ const out = (r) =>
       : { error: r.error, failed: r.failed, ...(r.code && { code: r.code }), ...(r.status === 404 ? { code: 'not_found', hint: 'See https://fleet.flisk.si/openapi.json for the API reference.' } : {}) },
     r.retryAfter,
   );
-
-// The list of events was called "usage" until 2026-12-30, and its old links go on working.
-const sectionOf = (asked) => (asked === 'usage' ? 'activity' : asked || 'auto');
 
 async function cabinet(env, origin, login, section, providers, extra = {}) {
   const [keys, pods, calls, limits] = await Promise.all([
@@ -339,7 +352,7 @@ async function handleCore(request, env = {}, opts = {}) {
     if (!(await recordSignIn(env, user))) return html(messagePage(...OTHER_ACCOUNT), 403, { 'set-cookie': auth.clearState(site) });
     // A new account has no key to manage yet, so it lands on the Get started steps, not on the key list.
     const to = safeNext(next);
-    const first = to === '/console?section=keys' && !(await listKeys(env, user.login)).length && !(await listPods(env, user.login)).length;
+    const first = to === '/keys' && !(await listKeys(env, user.login)).length && !(await listPods(env, user.login)).length;
     return auth.finish(site, user, first ? '/console' : to);
   }
   if (request.method === 'POST' && path === '/auth/signout') {
@@ -350,10 +363,12 @@ async function handleCore(request, env = {}, opts = {}) {
   // One address for API keys on every Flisk site (flisk-sh/.github docs/GLOSSARY.md).
   // The one address of usage on every Flisk site (flisk-sh/.github ADR-0022). Fleet has a list of events, not usage.
   if (request.method === 'GET' && path === '/usage') return redirect('https://platform.flisk.si/usage');
-  if (request.method === 'GET' && (path === '/keys' || path === '/console/keys')) return redirect('/console?section=keys');
+  const moved = request.method === 'GET' && oldPage(url);
+  if (moved) return redirect(moved);
 
   // ---- cabinet
-  if (path === '/console' || path.startsWith('/console/')) {
+  const pageName = request.method === 'GET' ? path.slice(1) : '';
+  if (path === '/console' || path.startsWith('/console/') || PAGES.includes(pageName)) {
     if (!env.DB) return html(messagePage('Sign-in is not set up', 'This copy of fleet has no key store yet.'), 503);
     const session = await auth.read(request, site);
     if (!session) return request.method === 'GET' ? redirect(`/auth/start?next=${encodeURIComponent(path + url.search)}`) : html(messagePage('Signed out', 'Sign in again.'), 401);
@@ -380,11 +395,11 @@ async function handleCore(request, env = {}, opts = {}) {
       if (waitUntil) waitUntil(job);
       return new Response(readable, { headers: { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store', 'x-accel-buffering': 'no' } });
     }
-    if (request.method === 'GET' && path === '/console' && url.searchParams.get('section') === 'link') {
+    if (request.method === 'GET' && path === '/link') {
       return html(approvePage({ ...(await linkPage(env, { login, r: url.searchParams.get('r'), providers })), limits: LIMITS }), 200, APPROVE_HEADERS);
     }
-    if (request.method === 'GET' && path === '/console') {
-      return cabinet(env, origin, login, sectionOf(url.searchParams.get('section')), providers, { errorsOnly: url.searchParams.get('only') === 'errors', pod: (url.searchParams.get('pod') || '').length <= 200 ? url.searchParams.get('pod') : null });
+    if (request.method === 'GET' && (path === '/console' || PAGES.includes(pageName))) {
+      return cabinet(env, origin, login, path === '/console' ? 'auto' : pageName, providers, { errorsOnly: url.searchParams.get('only') === 'errors', pod: (url.searchParams.get('pod') || '').length <= 200 ? url.searchParams.get('pod') : null });
     }
     if (request.method === 'POST') {
       if (!auth.fromOurPages(request, site)) return html(messagePage('Not allowed', 'This form only works from fleet itself.'), 403);
@@ -621,7 +636,7 @@ const OLD_TAB = 'You switched to another account in another tab. Nothing was cha
 const namedForms = async (res, id) => ((res.headers.get('content-type') || '').startsWith('text/html') ? new Response(forAccount(await res.text(), id), res) : res);
 export async function handle(request, env = {}, opts = {}) {
   const url = new URL(request.url);
-  const own = /^\/(console|auth\/signout)(\/|$)/.test(url.pathname) ? await auth.read(request, { ...env, PUBLIC_ORIGIN: env.PUBLIC_ORIGIN || url.origin }) : null;
+  const own = new RegExp(`^/(console|auth/signout|${PAGES.join('|')})(/|$)`).test(url.pathname) ? await auth.read(request, { ...env, PUBLIC_ORIGIN: env.PUBLIC_ORIGIN || url.origin }) : null;
   if (request.method === 'POST' && isOldTab(url, own)) {
     if (!(request.headers.get('content-type') || '').includes('form') ) return json(409, { error: `${OLD_TAB} Reload this page.` });
     return html(messagePage('You switched account', `${OLD_TAB} You are signed in as ${own.login}.`), 409);

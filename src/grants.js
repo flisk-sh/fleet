@@ -1,6 +1,6 @@
 // How an agent gets into Fleet without a secret that a person types or pastes (docs/adr/agent-access.md).
 //   1. The agent asks:      POST /v1/link            -> a link for the person, and a device code it keeps
-//   2. The person approves: /console?section=link    -> one click makes a grant: which account pays, how much a day, until when
+//   2. The person approves: /link    -> one click makes a grant: which account pays, how much a day, until when
 //   3. The agent collects:  POST /v1/link/token      -> a grant token (flg_), shown once
 //   4. It makes its keys:   POST /v1/agent-keys      -> a key (fla_) for an hour, as often as it needs, all under the one budget
 // A grant token manages keys and starts nothing. A key works on pods and makes no keys. Only hashes are stored.
@@ -65,7 +65,7 @@ export async function startLink(env, request, body, { origin, now = Date.now() }
   const place = [request.cf?.city, request.cf?.country].filter(Boolean).join(', ').slice(0, 40);
   const r = await new SignJWT({ h, n: name, d: days, u: usdDay, ...(only && { f: only }), ...(place && { c: place }) })
     .setProtectedHeader({ alg: 'HS256', typ: 'fleet-link' }).setIssuedAt(Math.floor(now / 1000)).setExpirationTime(Math.floor(now / 1000) + seconds).sign(await linkKey(env));
-  const link = `${origin}/console?section=link&r=${r}`;
+  const link = `${origin}/link?r=${r}`;
   return { status: 200, body: {
     device_code: `${s}.${r}`, user_code: codeOf(h), verification_uri: `${origin}/console`, verification_uri_complete: link, interval: 10, expires_in: seconds,
     next: `Show the person this link and the code ${codeOf(h)}. Then call POST ${origin}/v1/link/token with {"device_code": "..."} every 10 seconds. Keep device_code to yourself.`,

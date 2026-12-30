@@ -38,12 +38,12 @@ export function sideMenu({ section, keys, pods, connections = {} }) {
     keys: keys.length ? { signal: String(keys.length) } : {},
     providers: connected ? { signal: `${connected} connected` } : {},
   };
-  const row = ([id, label]) => ({ label, picture: PICTURES[id], href: `/console?section=${id}`, current: id === section, ...signals[id] });
+  const row = ([id, label]) => ({ label, picture: PICTURES[id], href: `/${id}`, current: id === section, ...signals[id] });
   const failed = now.failedToday;
   return {
     rows: SECTIONS.filter(([id]) => !QUIET.includes(id)).map(row),
     foot: [...SECTIONS.filter(([id]) => QUIET.includes(id)).map(row), { label: 'Agent race', picture: 'games', href: '/console/demo' }],
-    ...(failed ? { alert: { title: failed === 1 ? 'A pod did not start today' : `${failed} pods did not start today`, action: 'See why', href: '/console?section=activity&only=errors' } } : {}),
+    ...(failed ? { alert: { title: failed === 1 ? 'A pod did not start today' : `${failed} pods did not start today`, action: 'See why', href: '/activity?only=errors' } } : {}),
   };
 }
 // A name in it cannot close the script tag.
@@ -148,7 +148,7 @@ const when = (iso) => (iso ? iso.replace('T', ' ').slice(0, 16) + ' UTC' : 'neve
 const money = (n) => (n === null || n === undefined ? '—' : `$${Number(n).toFixed(3)}`);
 
 function shell({ login, section, title, body, menu }) {
-  const nav = SECTIONS.map(([id, label]) => `<a class="nav${id === section ? ' on' : ''}" href="/console?section=${id}">${esc(label)}</a>`).join('') + '<a class="nav" href="/console/demo">Agent race</a>';
+  const nav = SECTIONS.map(([id, label]) => `<a class="nav${id === section ? ' on' : ''}" href="/${id}">${esc(label)}</a>`).join('') + '<a class="nav" href="/console/demo">Agent race</a>';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -209,14 +209,14 @@ ${step(
   keys.length > 0,
   'Your fleet key',
   keys.length
-    ? `<p>Give this key to your agent. It goes in the Authorization header.</p><div class="keyline"><span class="m">${esc(latest.name)}</span><code>${esc(latest.hint || latest.id + '…')}</code><a class="b" href="/console?section=keys">Manage</a></div>`
-    : `<p>You don't have a key yet.</p><a class="b inv" href="/console?section=keys">Create key</a>`,
+    ? `<p>Give this key to your agent. It goes in the Authorization header.</p><div class="keyline"><span class="m">${esc(latest.name)}</span><code>${esc(latest.hint || latest.id + '…')}</code><a class="b" href="/keys">Manage</a></div>`
+    : `<p>You don't have a key yet.</p><a class="b inv" href="/keys">Create key</a>`,
 )}
 ${step(
   3,
   real,
   'Connect a provider',
-  `<p>Fleet starts pods on your own provider account. Paste its key once and fleet keeps it encrypted. ${connected.length ? `Connected: ${connected.map(ptag).join(' ')}.` : any ? 'You tried the demo pod; now connect a real provider.' : 'No account yet? Try the demo pod first.'}</p><div class="row" style="margin-top:12px"><a class="b${real ? '' : ' inv'}" href="/console?section=providers">${connected.length ? 'Manage providers' : 'Connect a provider'}</a><a class="b" href="/console?section=try">Try a pod</a></div>`,
+  `<p>Fleet starts pods on your own provider account. Paste its key once and fleet keeps it encrypted. ${connected.length ? `Connected: ${connected.map(ptag).join(' ')}.` : any ? 'You tried the demo pod; now connect a real provider.' : 'No account yet? Try the demo pod first.'}</p><div class="row" style="margin-top:12px"><a class="b${real ? '' : ' inv'}" href="/providers">${connected.length ? 'Manage providers' : 'Connect a provider'}</a><a class="b" href="/try">Try a pod</a></div>`,
 )}
 ${step(
   4,
@@ -245,7 +245,7 @@ function overview(pods, keys = []) {
 <div><b>${s.movedToday}</b><span>Moved to next provider today</span></div>
 <div><b>${s.failedToday}</b><span>Failed starts today</span></div>
 </div>
-<p class="note">Fleet sees a pod stop only when you stop it through fleet. A pod older than an hour that you didn't stop counts as likely stopped: providers stop pods by themselves after about an hour.${s.failedToday ? ' <a href="/console?section=pods">See why starts failed</a>.' : ''}</p>
+<p class="note">Fleet sees a pod stop only when you stop it through fleet. A pod older than an hour that you didn't stop counts as likely stopped: providers stop pods by themselves after about an hour.${s.failedToday ? ' <a href="/pods">See why starts failed</a>.' : ''}</p>
 <h2>Pods, last 7 days</h2>
 <div class="scroll"><table><tr><th>Day</th><th>Started</th><th>Failed</th><th></th></tr>${rows}</table></div>
 <p class="note">Black bar: started. Outlined bar: failed starts.</p>
@@ -262,7 +262,7 @@ function historyBox(calls) {
 
 function podsSection(pods, history = null) {
   if (!pods.length) {
-    return `<div class="box"><b>Start your first pod</b><p class="note">Pods you start with your fleet keys show up here: provider, size, price and when they stopped.</p><div class="row"><a class="b inv" href="/console?section=docs">See how</a></div></div>`;
+    return `<div class="box"><b>Start your first pod</b><p class="note">Pods you start with your fleet keys show up here: provider, size, price and when they stopped.</p><div class="row"><a class="b inv" href="/docs">See how</a></div></div>`;
   }
   const status = (p) => {
     const st = podStatus(p);
@@ -274,7 +274,7 @@ function podsSection(pods, history = null) {
   };
   const rows = pods
     .map(
-      (p) => `<tr><td>${p.ref ? `<a href="/console?section=pods&pod=${encodeURIComponent(p.ref)}">${esc(p.ref)}</a>` : '—'}</td><td>${ptag(p.provider)}</td><td>${p.cpu} vCPU · ${p.ram} GB</td><td class="n">${money(p.price)}</td><td>${when(p.started)}</td><td>${status(p)}</td><td>${(p.movedFrom || []).map(ptag).join(' ') || '—'}</td></tr>`,
+      (p) => `<tr><td>${p.ref ? `<a href="/pods?pod=${encodeURIComponent(p.ref)}">${esc(p.ref)}</a>` : '—'}</td><td>${ptag(p.provider)}</td><td>${p.cpu} vCPU · ${p.ram} GB</td><td class="n">${money(p.price)}</td><td>${when(p.started)}</td><td>${status(p)}</td><td>${(p.movedFrom || []).map(ptag).join(' ') || '—'}</td></tr>`,
     )
     .join('');
   return `${history ? historyBox(history) : ''}<div class="scroll" style="margin-top:22px"><table><tr><th>Pod</th><th>Provider</th><th>Size</th><th>Per hour</th><th>Started</th><th>Status</th><th>Moved from</th></tr>${rows}</table></div>
@@ -453,7 +453,7 @@ function activitySection(calls, errorsOnly) {
       (c) => `<tr><td class="nw">${when(c.at)}</td><td class="n">${esc(c.kind)}</td><td>${c.provider ? ptag(c.provider) : c.kind === 'start' && c.status >= 400 ? 'none started' : '—'}</td><td class="n">${esc(c.ref || '—')}</td><td>${badge(c.status)}</td><td class="n nw">${(c.ms / 1000).toFixed(1)} s</td><td class="n">${esc(c.detail || '')}</td><td>${c.exit_code ?? ''}</td><td>${esc(tidyError(c.error))}</td></tr>`,
     )
     .join('');
-  return `<div class="row"><a class="b${errorsOnly ? '' : ' on'}" href="/console?section=activity">All</a><a class="b${errorsOnly ? ' on' : ''}" href="/console?section=activity&only=errors">Errors</a><a class="b" style="margin-left:auto" href="/console?section=activity${errorsOnly ? '&only=errors' : ''}">Refresh</a></div>
+  return `<div class="row"><a class="b${errorsOnly ? '' : ' on'}" href="/activity">All</a><a class="b${errorsOnly ? ' on' : ''}" href="/activity?only=errors">Errors</a><a class="b" style="margin-left:auto" href="/activity${errorsOnly ? '&only=errors' : ''}">Refresh</a></div>
 ${calls.length ? `<div class="scroll" style="margin-top:18px"><table><tr><th>Time</th><th>Call</th><th>Provider</th><th>Pod</th><th>Status</th><th>Took</th><th>Command or file</th><th>Exit</th><th>Error</th></tr>${rows}</table></div><p class="note">The last ${calls.length} calls${errorsOnly ? ' that failed' : ''}, from the API, MCP and Try a pod.</p>` : `<div class="box"><b>${errorsOnly ? 'No failed calls' : 'No calls yet'}</b><p class="note">Every pod start, run and stop shows up here with its status and how long it took.</p></div>`}`;
 }
 

@@ -174,7 +174,7 @@ describe('trust and developer pages', () => {
 
   test('the developer portal links docs, SKILL.md, OpenAPI, keys, the demo and support', async () => {
     const html = await get('/developers').then((r) => r.text());
-    for (const href of ['/docs', '/SKILL.md', '/openapi.json', '/console?section=keys', '/console?section=try', '/demo', 'mailto:hello@flisk.sh', 'github.com/flisk-sh/fleet/issues']) {
+    for (const href of ['/docs', '/SKILL.md', '/openapi.json', '/keys', '/try', '/demo', 'mailto:hello@flisk.sh', 'github.com/flisk-sh/fleet/issues']) {
       expect(html, href).toContain(href);
     }
   });

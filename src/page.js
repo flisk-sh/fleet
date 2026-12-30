@@ -106,7 +106,7 @@ ${SKIP_CSS}
 
 // The shared Flisk product bar (flisk.si/assets/bar.js), the same one every Flisk site loads. It lists the products
 // marked bar: true in flisk-sh/flisk.si _data/catalog.yml and marks the current site.
-export const FLISK_BAR = '<script src="https://flisk.si/assets/bar.js" data-product="Fleet" data-icon="fleet" data-accent="#16a34a" data-free-key data-key-url="/console?section=keys" data-text="One key and one balance for agent sandboxes." defer></script>';
+export const FLISK_BAR = '<script src="https://flisk.si/assets/bar.js" data-product="Fleet" data-icon="fleet" data-accent="#16a34a" data-free-key data-key-url="/keys" data-text="One key and one balance for agent sandboxes." defer></script>';
 
 const COPY_JS = `<script>document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>navigator.clipboard.writeText(b.dataset.copy).then(()=>{b.textContent='Copied';setTimeout(()=>{b.textContent='Copy'},1500)}).catch(()=>{b.textContent='Copy failed';setTimeout(()=>{b.textContent='Copy'},1500)})))</script>`;
 
