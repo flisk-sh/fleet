@@ -121,7 +121,7 @@ export const jsonLd = (lang = 'en') =>
       name: 'Flisk',
       url: 'https://flisk.si',
       sameAs: ['https://github.com/flisk-sh'],
-      contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: 'hello@flisk.sh', url: 'https://flisk.si/contact/' },
+      contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: 'hello@flisk.si', url: 'https://flisk.si/contact/' },
       address: { '@type': 'PostalAddress', addressCountry: 'SI' },
       knowsAbout: ['agent sandboxes', 'MCP servers', 'AI coding agents', 'sandbox providers'],
     },
