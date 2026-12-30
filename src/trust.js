@@ -31,7 +31,7 @@ export function developersPage() {
 </section>
 <section class="sec">
 <h2>Support</h2>
-<p>Write to <a href="mailto:hello@flisk.sh">hello@flisk.sh</a> or open an issue at <a href="https://github.com/flisk-sh/fleet/issues">github.com/flisk-sh/fleet/issues</a>. The source is MIT-licensed, a provider is one file, and pull requests are welcome. For security problems use <a href="https://github.com/flisk-sh/fleet/security/advisories/new">GitHub security advisories</a>.</p>
+<p>Write to <a href="mailto:hello@flisk.si">hello@flisk.si</a> or open an issue at <a href="https://github.com/flisk-sh/fleet/issues">github.com/flisk-sh/fleet/issues</a>. The source is MIT-licensed, a provider is one file, and pull requests are welcome. For security problems use <a href="https://github.com/flisk-sh/fleet/security/advisories/new">GitHub security advisories</a>.</p>
 </section>`,
   );
 }

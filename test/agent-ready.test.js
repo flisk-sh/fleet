@@ -174,7 +174,7 @@ describe('trust and developer pages', () => {
 
   test('the developer portal links docs, SKILL.md, OpenAPI, keys, the demo and support', async () => {
     const html = await get('/developers').then((r) => r.text());
-    for (const href of ['/docs', '/SKILL.md', '/openapi.json', '/keys', '/try', '/demo', 'mailto:hello@flisk.sh', 'github.com/flisk-sh/fleet/issues']) {
+    for (const href of ['/docs', '/SKILL.md', '/openapi.json', '/keys', '/try', '/demo', 'mailto:hello@flisk.si', 'github.com/flisk-sh/fleet/issues']) {
       expect(html, href).toContain(href);
     }
   });
@@ -190,7 +190,7 @@ describe('discovery metadata', () => {
     expect(data.keywords).toContain('MCP');
     expect(data.publisher['@type']).toBe('Organization');
     expect(data.publisher.name).toBe('Flisk');
-    expect(data.publisher.contactPoint.email).toBe('hello@flisk.sh');
+    expect(data.publisher.contactPoint.email).toBe('hello@flisk.si');
     expect(data.publisher.address).toEqual({ '@type': 'PostalAddress', addressCountry: 'SI' });
     expect(data.publisher.knowsAbout).toContain('sandbox providers');
   });
