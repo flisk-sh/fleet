@@ -139,3 +139,11 @@ CREATE TABLE IF NOT EXISTS fleet_people (
   checked TEXT                  -- when GitHub was asked; NULL = still to fill
 );
 CREATE INDEX IF NOT EXISTS fleet_people_to_fill ON fleet_people (login) WHERE github_id IS NULL AND checked IS NULL;
+
+-- Which Flisk project a computer was started for, for the person's usage numbers (src/usage.js).
+CREATE TABLE IF NOT EXISTS fleet_pod_projects (
+  login TEXT NOT NULL,
+  ref TEXT NOT NULL,
+  project TEXT NOT NULL,
+  PRIMARY KEY (login, ref)
+);

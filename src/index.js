@@ -30,6 +30,7 @@ import { fieldsOf, joinFields } from './providers/fields.js';
 import { fliskSession } from './flisk-session.js';
 import { forAccount, isOldTab } from './old-tab.js';
 import { cleanLater } from './clean-calls.js';
+import { noteProject, reportEnd } from './usage.js';
 import { fillLater, noteLogin, ownsName, recordSignIn } from './people.js';
 import { agentFor, agentOwns, agentRefs, agentStart, collect, decide, endGrant, endKey, grantFor, grantState, LIMITS, linkPage, liveGrants, makeKey, settle, startLink } from './grants.js';
 import { approvePage, decidedPage } from './approve-page.js';
@@ -134,9 +135,14 @@ async function cabinet(env, origin, login, section, providers, extra = {}) {
 // Every pod call records pod facts, goes to the usage log, and follows the account's own limits.
 // Limits are read only when a pod starts (run and stop don't need them). The usage log is written after the answer
 // when the runtime allows it (waitUntil); pod facts stay in line, because a stop right after a start must find the pod.
-const recorder = (env, login) => async (type, data) => {
+const recorder = (env, login, waitUntil = null) => async (type, data) => {
   await recordPod(env, login, type, data);
-  if (type === 'stopped' || type === 'gone') await settle(env, login, data.id, { gone: type === 'gone' });
+  if (type === 'created') await noteProject(env, login, data.id, data.project);
+  if (type !== 'stopped' && type !== 'gone') return;
+  await settle(env, login, data.id, { gone: type === 'gone' });
+  const told = reportEnd(env, login, data.id);
+  if (waitUntil) waitUntil(told);
+  else await told;
 };
 const podCtx = (env, login, fetchImpl, waitUntil = null) => {
   let limits = null;
@@ -144,7 +150,7 @@ const podCtx = (env, login, fetchImpl, waitUntil = null) => {
   return {
     fetchImpl,
     getLimits: getLimitsOnce,
-    record: recorder(env, login),
+    record: recorder(env, login, waitUntil),
     owns: (id) => podOwnedBy(env, login, id),
     listPods: async () => (await listPods(env, login)).filter((p) => !p.failedStart).map((p) => ({ ...podListItem(p), status: podStatus(p) })),
     log: (c) => {

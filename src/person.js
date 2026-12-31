@@ -14,13 +14,13 @@ const STOPS_PER_CALL = 30; // Cloudflare allows 50 outgoing calls a request; acc
 
 // Every table is kept by login. fleet_people says which logins are this account's: it can have more than one, after a new name.
 const MINE = 'login IN (SELECT login FROM fleet_people WHERE github_id = ?)';
-const TABLES = ['fleet_keys', 'fleet_provider_keys', 'fleet_pods', 'fleet_calls', 'fleet_limits', 'fleet_prefs', 'fleet_grants', 'fleet_agent_keys', 'fleet_agent_starts'];
+const TABLES = ['fleet_keys', 'fleet_provider_keys', 'fleet_pods', 'fleet_calls', 'fleet_limits', 'fleet_prefs', 'fleet_grants', 'fleet_agent_keys', 'fleet_agent_starts', 'fleet_pod_projects'];
 const OPEN = `SELECT login, provider, ref FROM fleet_pods WHERE ${MINE} AND ref IS NOT NULL AND stopped IS NULL AND gone IS NULL ORDER BY n DESC`;
 
 async function read({ env, fetchImpl }, person) {
   await claimLogin(env, person, fetchImpl);
   const mine = async (sql) => (await env.DB.prepare(sql).bind(person.githubId).all()).results;
-  const [keys, providers, pods, calls, limits, prefs, agents, starts] = await Promise.all([
+  const [keys, providers, pods, calls, limits, prefs, agents, starts, projects] = await Promise.all([
     mine(`SELECT name, hint, scope, created, last_used FROM fleet_keys WHERE ${MINE} ORDER BY created`),
     mine(`SELECT provider, created FROM fleet_provider_keys WHERE ${MINE} ORDER BY provider`),
     mine(`SELECT ref, provider, cpu, ram, price, started, stopped, gone, moved_from, failed_start FROM fleet_pods WHERE ${MINE} ORDER BY n`),
@@ -29,6 +29,7 @@ async function read({ env, fetchImpl }, person) {
     mine(`SELECT default_provider, updated FROM fleet_prefs WHERE ${MINE}`),
     mine(`SELECT name, state, usd_day_micro, created, ends FROM fleet_grants WHERE ${MINE} ORDER BY created`),
     mine(`SELECT ref, provider, cost_micro, started, ends, stopped FROM fleet_agent_starts WHERE ${MINE} ORDER BY started`),
+    mine(`SELECT ref, project FROM fleet_pod_projects WHERE ${MINE} ORDER BY ref`),
   ]);
   return {
     fleet_keys: keys,
@@ -39,6 +40,7 @@ async function read({ env, fetchImpl }, person) {
     default_provider: prefs,
     agents_with_access: agents,
     computers_started_by_agents: starts,
+    computer_projects: projects,
     not_in_this_file: ['The keys themselves.', ...(calls.length > MAX_CALLS ? [`Calls older than the last ${MAX_CALLS}.`] : [])],
   };
 }
