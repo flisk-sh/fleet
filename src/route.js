@@ -1,5 +1,6 @@
 // Routing: which provider starts a pod. Cheapest first among the providers the caller sent a key for; the next one when a provider fails.
 // Nothing is stored: the pod id carries the provider name and the provider's own id, so run and stop need no database.
+import { projectOf } from './usage.js';
 import { untilMidnight } from './limit.js';
 
 export const DEFAULT_SIZE = { cpu: 2, ram: 4 };
@@ -94,7 +95,7 @@ async function createPodInner(providers, keys, body, ctx = {}) {
       const made = await providers[name].create(keys[name], size, ctx);
       const got = made.size ?? size; // some providers give another size than the one asked for: show and price what is there
       const pod = { id: podId(name, made.id), provider: name, cpu: got.cpu, ram: got.ram, pricePerHour: providers[name].price(got), failed };
-      await record(ctx, 'created', pod);
+      await record(ctx, 'created', { ...pod, project: projectOf(body) });
       return { status: 201, pod };
     } catch (e) {
       failed.push({ provider: name, error: short(e) });

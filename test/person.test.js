@@ -47,9 +47,10 @@ async function fill(env, login, id) {
   run(env, "INSERT INTO fleet_calls (login, at, kind, status, ms, detail) VALUES (?, ?, 'run', 200, 5, ?)", login, AT, `echo ${login}`);
   run(env, 'INSERT INTO fleet_limits (login, pods_per_day, max_cpu, max_ram, lifetime_min, updated) VALUES (?, 5, 2, 4, 60, ?)', login, AT);
   run(env, "INSERT INTO fleet_prefs (login, default_provider, updated) VALUES (?, 'e2b', ?)", login, AT);
+  run(env, "INSERT INTO fleet_pod_projects (login, ref, project) VALUES (?, ?, 'prj-12345678')", login, `e2b-${login}`);
   run(env, 'INSERT INTO fleet_people (login, github_id, checked) VALUES (?, ?, ?)', login, id, id && AT);
 }
-const TABLES = ['fleet_keys', 'fleet_provider_keys', 'fleet_pods', 'fleet_calls', 'fleet_limits', 'fleet_prefs', 'fleet_people', 'fleet_grants', 'fleet_agent_keys', 'fleet_agent_starts'];
+const TABLES = ['fleet_keys', 'fleet_provider_keys', 'fleet_pods', 'fleet_calls', 'fleet_limits', 'fleet_prefs', 'fleet_people', 'fleet_grants', 'fleet_agent_keys', 'fleet_agent_starts', 'fleet_pod_projects'];
 const dump = (env) => Object.fromEntries(TABLES.map((t) => [t, env.DB.raw.query(`SELECT * FROM ${t} ORDER BY 1, 2`).all()]));
 
 test('every table with a login is part of this test and of the deletion', () => {
