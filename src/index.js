@@ -661,6 +661,6 @@ export default {
     cleanLater(env, waitUntil);
     // A script of a page that fails in the visitor's browser goes to traces.flisk.si (src/shared/trace.js); the rest is src/trace.js.
     const browser = await fromBrowser(request, { TRACES: env.TRACES_INTAKE, CF_VERSION_METADATA: env.CF_VERSION_METADATA }, ectx);
-    return withSecurityHeaders(browser ?? await handle(request, env, { waitUntil }).catch((e) => (console.error('fleet failed:', e), json(500, { error: 'fleet failed' }))));
+    return withSecurityHeaders(browser ?? await handle(request, env, { waitUntil }).catch((e) => (console.error(`fleet failed: ${String(e)}`, e?.stack ?? e), json(500, { error: 'fleet failed' }))));
   },
 };
