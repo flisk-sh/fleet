@@ -83,7 +83,7 @@ describe('read-only fleet key pod history access', () => {
   test('cabinet key form and README match the read-only history rule', async () => {
     const { env } = await setup();
     const cookie = (await makeSession(env, 'octo')).split(';')[0];
-    const html = await (await handle(new Request(`${ORIGIN}/console?section=keys`, { headers: { cookie } }), env, { providers })).text();
+    const html = await (await handle(new Request(`${ORIGIN}/keys`, { headers: { cookie } }), env, { providers })).text();
     expect(html).toContain('Read-only (list pods, read files and history)');
 
     const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');

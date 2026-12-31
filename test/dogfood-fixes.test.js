@@ -50,7 +50,7 @@ describe('podlytics tab strip', () => {
 describe('journey dogfood 2026-11-14', () => {
   test('the home page says the demo pod starts with a GitHub sign-in before the button sends you there', async () => {
     const html = await get('/');
-    expect(html).toContain('href="/console?section=try"');
+    expect(html).toContain('href="/try"');
     expect(html).toContain('The demo pod needs a GitHub sign-in and no provider account.');
   });
 });

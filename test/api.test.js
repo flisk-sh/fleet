@@ -114,7 +114,7 @@ describe('cabinet', () => {
       ['activity', 'No calls yet'],
       ['limits', 'Save limits'],
     ]) {
-      const r = await page('GET', `/console?section=${section}`);
+      const r = await page('GET', `/${section}`);
       expect(r.status).toBe(200);
       expect(await r.text()).toContain(text);
     }
@@ -136,7 +136,7 @@ describe('cabinet', () => {
     const call = (k) => handle(new Request(`${ORIGIN}/v1/pods`, { method: 'POST', headers: { authorization: `Bearer ${k}`, 'X-mid-Key': 'm' }, body: '{}' }), env, { providers });
     expect((await call(key)).status).toBe(201);
     expect((await call(second)).status).toBe(201);
-    expect(await (await page('GET', '/console?section=keys')).text()).not.toContain(second);
+    expect(await (await page('GET', '/keys')).text()).not.toContain(second);
     expect((await req('GET', '/v1/nope')).status).toBe(404);
   });
   test('revoke stops a key working', async () => {
@@ -173,12 +173,12 @@ describe('dogfood run 3 fixes', () => {
     expect(r.status).toBe(502);
     const stored = podsOf(env, 'octo');
     expect(stored[0].failedStart).toEqual([{ provider: 'cheap', error: 'down' }]);
-    expect(await (await page('GET', '/console?section=pods')).text()).toContain('start failed: cheap: down');
+    expect(await (await page('GET', '/pods')).text()).toContain('start failed: cheap: down');
     expect(await (await page('GET', '/console')).text()).toMatch(/<b>1<\/b><span>Failed starts today/);
   });
   test('sign-in comes back to the page you asked for, and only to our own pages', async () => {
     const { safeNext } = await import('../src/index.js');
-    expect(safeNext('/console?section=try')).toBe('/console?section=try');
+    expect(safeNext('/try')).toBe('/try');
     for (const bad of ['//evil.test', 'https://evil.test', '/console/../x', '/consolex', '', null]) expect(safeNext(bad)).toBe('/console');
     const env = { DB: db(), PUBLIC_ORIGIN: ORIGIN, SESSION_SECRET: 's3cret', DEV_LOGIN: 'octo' };
     const r = await handle(new Request(`${ORIGIN}/auth/start?next=%2Fconsole%3Fsection%3Dtry`, { redirect: 'manual' }), env, { providers });
@@ -273,7 +273,7 @@ describe('screens from the owner: get started, catalog, usage, limits, pricing, 
     const { PROVIDERS } = await import('../src/providers/index.js');
     const env = { DB: db(), PUBLIC_ORIGIN: ORIGIN, SESSION_SECRET: 's3cret' };
     const cookie = (await makeSession(env, 'octo')).split(';')[0];
-    const html = await (await handle(new Request(`${ORIGIN}/console?section=providers`, { headers: { cookie } }), env, { providers: PROVIDERS })).text();
+    const html = await (await handle(new Request(`${ORIGIN}/providers`, { headers: { cookie } }), env, { providers: PROVIDERS })).text();
     expect((html.match(/class="pcard"/g) || []).length).toBe(Object.values(PROVIDERS).filter((p) => !p.demo).length);
     expect(html).toContain('$200 credit');
     expect(html).toContain('No card needed');
@@ -289,15 +289,17 @@ describe('screens from the owner: get started, catalog, usage, limits, pricing, 
     expect(rows[0]).toMatchObject({ provider: 'mid', ref: 'pod_mid_one' });
     expect(env.DB.raw.query("SELECT error FROM fleet_calls WHERE status = 502").get().error).toBe('no provider could start a pod: cheap down');
     expect(JSON.stringify(rows)).not.toContain('secret-token');
-    const usage = await (await page('GET', '/console?section=usage')).text();
+    const usage = await (await page('GET', '/activity')).text();
     expect(usage).toContain('pod_mid_one');
-    const errors = await (await page('GET', '/console?section=usage&only=errors')).text();
+    const errors = await (await page('GET', '/activity?only=errors')).text();
     expect(errors).toContain('502');
     expect(errors).not.toContain('>201<');
   });
   test('old usage addresses still work: the list is Activity, and /usage leads to Platform', async () => {
     const { page } = await setup();
-    expect(await (await page('GET', '/console?section=usage')).text()).toContain('Activity');
+    const old = await page('GET', '/console?section=usage');
+    expect([old.status, old.headers.get('location')]).toEqual([303, '/activity']);
+    expect(await (await page('GET', '/activity')).text()).toContain('Activity');
     const res = await page('GET', '/usage');
     expect([res.status, res.headers.get('location')]).toEqual([303, 'https://platform.flisk.si/usage']);
   });
@@ -352,7 +354,7 @@ describe('connect button for the browser extension', () => {
   test('the Providers page carries the extension hand-off, same-origin only, and the paste form stays', async () => {
     const base = await setup();
     base.env.PROVIDER_KEYS_SECRET = 'x'.repeat(40);
-    const html = await (await base.page('GET', '/console?section=providers')).text();
+    const html = await (await base.page('GET', '/providers')).text();
     expect(html).toContain('data-ext="mid"');
     expect(html).toContain('flisk-connect:request');
     expect(html).toContain('e.origin!==location.origin');
@@ -399,7 +401,7 @@ describe('connect a provider once', () => {
     expect(await (await page('POST', '/console/providers/mid/connect', { key: 'a b' })).text()).toContain('does not look like an API key');
     const plain = await setup();
     expect(await (await plain.page('POST', '/console/providers/mid/connect', { key: 'mid-secret-key-1234' })).text()).toContain('not set up');
-    expect(await (await plain.page('GET', '/console?section=providers')).text()).not.toContain('class="conn"');
+    expect(await (await plain.page('GET', '/providers')).text()).not.toContain('class="conn"');
   });
   test('a key sealed with another secret is skipped, not crashed on', async () => {
     const { env, key, page } = await connectedSetup();
@@ -411,13 +413,13 @@ describe('connect a provider once', () => {
   test('try a pod picks a connected provider first, not the demo', async () => {
     const { env, page } = await connectedSetup();
     await page('POST', '/console/providers/mid/connect', { key: 'mid-secret-key-1234' });
-    const html = await (await page('GET', '/console?section=try')).text();
+    const html = await (await page('GET', '/try')).text();
     expect(html).toContain('const C=["mid"]');
     expect(html).toContain("$('prov').value=C[0]");
   });
   test('provider picker: default saved, shown, preselected in Try, and refused for an unconnected provider', async () => {
     const { env, page } = await connectedSetup();
-    let html = await (await page('GET', '/console?section=providers')).text();
+    let html = await (await page('GET', '/providers')).text();
     expect(html).toContain('the cheapest provider you have connected');
     expect(await (await page('POST', '/console/default', { provider: 'mid' })).text()).toContain('Pick Demo or a provider you have connected');
     expect(env.DB.raw.query('SELECT COUNT(*) AS c FROM fleet_prefs').get().c).toBe(0);
@@ -426,7 +428,7 @@ describe('connect a provider once', () => {
     expect(html).toContain('Your pods now start on');
     expect(html).toMatch(/id="prov-now">mid</);
     expect(env.DB.raw.query('SELECT default_provider AS d FROM fleet_prefs').get().d).toBe('mid');
-    const t = await (await page('GET', '/console?section=try')).text();
+    const t = await (await page('GET', '/try')).text();
     expect(t).toMatch(/<option value="mid" selected>/);
     // POST /v1/pods without provider/order honors the saved default over a cheaper connected provider (#185)
     await page('POST', '/console/providers/cheap/connect', { key: 'cheap-secret-key-1234' });
@@ -467,7 +469,7 @@ describe('try a pod', () => {
     for (const k of ['createMs', 'runMs', 'stopMs', 'totalMs']) expect(typeof d[k]).toBe('number');
     expect(dump(env)).not.toContain('my-provider-key');
     expect(podsOf(env, 'octo')[0].stopped).toBeTruthy();
-    expect(await (await page('GET', '/console?section=try')).text()).toContain('Start pod');
+    expect(await (await page('GET', '/try')).text()).toContain('Start pod');
   });
   test('needs a key, a known provider and our own origin', async () => {
     const { env } = await setup();
@@ -591,7 +593,7 @@ describe('pod history', () => {
     expect(h.history.find((c) => c.tool === 'write').detail).toBe('/srv/a.txt');
     expect(JSON.stringify(h)).not.toContain('sekret');
     const ref = pod.id.split('~')[0];
-    const html = await (await page('GET', `/console?section=pods&pod=${encodeURIComponent(ref)}`)).text();
+    const html = await (await page('GET', `/pods?pod=${encodeURIComponent(ref)}`)).text();
     expect(html).toContain('ls -la /srv');
     expect(html).toContain('Pod history');
   });
@@ -615,7 +617,7 @@ describe('pod history', () => {
 test('every inline page script parses', async () => {
   const { page } = await setup();
   for (const section of ['start', 'overview', 'pods', 'activity', 'usage', 'keys', 'try', 'providers', 'limits', 'docs']) {
-    const html = await (await page('GET', `/console?section=${section}`)).text();
+    const html = await (await page('GET', `/${section}`)).text();
     for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) expect(() => new Function(m[1])).not.toThrow();
   }
 });
@@ -655,7 +657,7 @@ describe('provider status', () => {
     // the example route only ever shows a working provider starting the pod
     const winner = home.match(/class="pod ok"[^>]*>[^]*?<b>([^<]*)<\/b>/)[1];
     expect(Object.keys(WORKING).map((k) => PROVIDERS[k].label)).toContain(winner);
-    const cab = await (await handle(new Request(`${ORIGIN}/console?section=providers`, { headers: { cookie: (await makeSession({ SESSION_SECRET: 's3cret', PUBLIC_ORIGIN: ORIGIN }, 'octo')).split(';')[0] } }), { DB: db(), PUBLIC_ORIGIN: ORIGIN, SESSION_SECRET: 's3cret', PROVIDER_KEYS_SECRET: 'x'.repeat(40) }, { providers: PROVIDERS })).text();
+    const cab = await (await handle(new Request(`${ORIGIN}/providers`, { headers: { cookie: (await makeSession({ SESSION_SECRET: 's3cret', PUBLIC_ORIGIN: ORIGIN }, 'octo')).split(';')[0] } }), { DB: db(), PUBLIC_ORIGIN: ORIGIN, SESSION_SECRET: 's3cret', PROVIDER_KEYS_SECRET: 'x'.repeat(40) }, { providers: PROVIDERS })).text();
     expect(cab).not.toMatch(/coming soon/i);
     expect(cab).toContain('Working now');
     const card = (label) => cab.slice(cab.indexOf(`<b>${label}</b>`), cab.indexOf('</article>', cab.indexOf(`<b>${label}</b>`)));

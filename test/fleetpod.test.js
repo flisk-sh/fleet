@@ -65,9 +65,9 @@ describe('cabinet wording for the free provider', () => {
     const { readFileSync } = await import('node:fs');
     env.DB = fakeD1(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
     const cookie = (await makeSession(env, 'octo')).split(';')[0];
-    const get = async (q) => (await handle(new Request(`https://fleet.test/console?${q}`, { headers: { cookie } }), env, { providers: PROVIDERS })).text();
-    expect(await get('section=try')).toContain("n.endsWith(' pod')");
-    expect(await get('section=providers')).toMatch(/Fleet pod<\/b><span class="pp">Free<\/span>/);
+    const get = async (q) => (await handle(new Request(`https://fleet.test/${q}`, { headers: { cookie } }), env, { providers: PROVIDERS })).text();
+    expect(await get('try')).toContain("n.endsWith(' pod')");
+    expect(await get('providers')).toMatch(/Fleet pod<\/b><span class="pp">Free<\/span>/);
   });
 });
 

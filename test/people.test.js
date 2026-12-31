@@ -35,7 +35,7 @@ async function signIn(env, user, next = '/console') {
 }
 const sessionCookie = (res) => res.headers.getSetCookie().find((c) => c.startsWith('__Host-flisk_fleet='));
 const sessionOf = (env, res) => auth.read(new Request(ORIGIN, { headers: { cookie: sessionCookie(res).split(';')[0] } }), env);
-const console_ = async (env, cookie) => handle(new Request(`${ORIGIN}/console?section=keys`, { headers: { cookie: cookie.split(';')[0] } }), env);
+const console_ = async (env, cookie) => handle(new Request(`${ORIGIN}/keys`, { headers: { cookie: cookie.split(';')[0] } }), env);
 
 describe('GitHub id at sign-in', () => {
   test('a new person gets a row, and the session keeps the id', async () => {
@@ -171,7 +171,7 @@ describe('filling ids for old rows', () => {
 
 test('the free-key button takes a new account to the Get started steps, and one with a key to its keys', async () => {
   const env = newEnv();
-  expect((await signIn(env, { login: 'ada', id: 3, created_at: OLD }, '/console?section=keys')).headers.get('location')).toBe('/console');
+  expect((await signIn(env, { login: 'ada', id: 3, created_at: OLD }, '/keys')).headers.get('location')).toBe('/console');
   oldKey(env, 'ada');
-  expect((await signIn(env, { login: 'ada', id: 3, created_at: OLD }, '/console?section=keys')).headers.get('location')).toBe('/console?section=keys');
+  expect((await signIn(env, { login: 'ada', id: 3, created_at: OLD }, '/keys')).headers.get('location')).toBe('/keys');
 });

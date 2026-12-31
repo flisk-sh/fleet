@@ -4,9 +4,13 @@ import { handle } from '../src/index.js';
 
 const get = (path) => handle(new Request('https://fleet.flisk.si' + path), {}, { providers: [] });
 
-test('/keys and /console/keys open the keys', async () => {
-  for (const path of ['/keys', '/console/keys']) {
-    const res = await get(path);
-    expect([res.status, res.headers.get('location')]).toEqual([303, '/console?section=keys']);
-  }
+test('the old addresses of a console page lead to its path (.github ADR-0024)', async () => {
+  const to = async (path) => { const res = await get(path); return [res.status, res.headers.get('location')]; };
+  expect(await to('/console/keys')).toEqual([303, '/keys']);
+  expect(await to('/console?section=keys')).toEqual([303, '/keys']);
+  expect(await to('/console?section=pods&pod=p1')).toEqual([303, '/pods?pod=p1']);
+  expect(await to('/console?section=link&r=abc')).toEqual([303, '/link?r=abc']);
+  expect(await to('/console?section=usage')).toEqual([303, '/activity']);
+  expect(await to('/console?section=docs')).toEqual([303, '/docs']);
+  expect(await to('/console?section=nothing')).toEqual([303, '/console']);
 });

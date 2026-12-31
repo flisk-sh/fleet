@@ -82,7 +82,7 @@ describe('the link', () => {
     expect(await again.text()).toContain('used already');
     const r = rOf(a.link), parts = r.split('.');
     const richer = `${parts[0]}.${btoa(JSON.stringify({ ...JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/'))), u: 5 })).replace(/=+$/, '')}.${parts[2]}`;
-    expect(await (await me('GET', `/console?section=link&r=${richer}`)).text()).toContain('This link has ended');
+    expect(await (await me('GET', `/link?r=${richer}`)).text()).toContain('This link has ended');
     expect((await w.api('POST', '/v1/link/token', { body: { device_code: a.link.device_code } })).body.code).toBe('invalid_grant'); // collected once
     expect((await w.api('POST', '/v1/link/token', { body: { device_code: `fld_${'0'.repeat(64)}.${r}` } })).body.code).toBe('invalid_grant'); // somebody who saw only the link
   });
@@ -120,7 +120,7 @@ describe('the link', () => {
     const w = world();
     await connectProvider(w.env, 'octo', 'e2b', 'e2b_provider_key_1');
     const { body: link } = await w.api('POST', '/v1/link', { body: { name: 'claude' } });
-    const res = await (await w.person())('GET', `/console?section=link&r=${rOf(link)}`);
+    const res = await (await w.person())('GET', `/link?r=${rOf(link)}`);
     const csp = res.headers.get('content-security-policy'), html = await res.text();
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).not.toContain('script-src');
@@ -132,7 +132,7 @@ describe('the link', () => {
     const w = world({ hardStop: false });
     const a = await approved(w);
     expect(await a.page.text()).toContain('Connect E2B first');
-    expect(await (await (await w.person())('GET', `/console?section=link&r=${rOf(a.link)}`)).text()).not.toContain('value="approve"');
+    expect(await (await (await w.person())('GET', `/link?r=${rOf(a.link)}`)).text()).not.toContain('value="approve"');
   });
   test('the longest link survives the sign-in', async () => {
     const w = world();
@@ -283,7 +283,7 @@ describe('ending it', () => {
     const { key } = await approved(w);
     await w.api('POST', '/v1/pods', { token: key, body: {} });
     const me = await w.person();
-    expect(await (await me('GET', '/console?section=keys')).text()).toContain('End access');
+    expect(await (await me('GET', '/keys')).text()).toContain('End access');
     const id = w.rows('fleet_grants')[0].id;
     expect((await (await w.person('mallory', 9))('POST', `/console/agents/${id}/end`, {})).status).toBe(200);
     expect((await w.api('GET', '/v1/pods', { token: key })).status).toBe(200); // somebody else's click did nothing

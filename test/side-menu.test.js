@@ -5,7 +5,7 @@ test('the signed-in cabinet asks for the Flisk side menu, and keeps its own colu
   const page = cabinetPage({ origin: 'https://fleet.flisk.si', login: 'sample-user', section: 'keys', keys: [], pods: [] });
   expect(page).toContain('window.fliskMenu=');
   expect(page).toContain('[data-flisk-side=column] .side{display:none}');
-  expect(page).toContain('href="/console?section=pods"');
+  expect(page).toContain('href="/pods"');
 });
 test('the menu says what runs now, and names pods that did not start today', () => {
   const started = new Date().toISOString();

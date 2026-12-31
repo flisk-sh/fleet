@@ -9,7 +9,7 @@ import { jsonLd, PAGE_PATH } from './seo.js';
 import { STR } from './strings.js';
 
 // The standard free-key button: GitHub sign-in (extra params are ignored by /auth/start), back to the keys page. utm_* are read by analytics.flisk.si.
-const KEY_CTA = '/auth/start?next=' + encodeURIComponent('/console?section=keys') + '&utm_source=fleet&utm_medium=cta&utm_campaign=free-key';
+const KEY_CTA = '/auth/start?next=' + encodeURIComponent('/keys') + '&utm_source=fleet&utm_medium=cta&utm_campaign=free-key';
 const KEY_TEXT = { en: ['Get a free API key', 'No card. Sign in with GitHub.'], nl: ['Haal een gratis API-sleutel op', 'Geen kaart. Log in met GitHub.'], hi: HI_KEY_TEXT };
 
 const logo = (id, label) => `<span class="logo">${logoSvg(id, label, 22).replace(/alt="[^"]*"/, 'alt=""').replace(/ role="img" aria-label="[^"]*"/, ' aria-hidden="true"')}</span>`;
@@ -110,8 +110,8 @@ function calls(s, origin, prices) {
     [s.tabStop, `curl ${origin}/v1/pods \\\n${auth}\n# your pods with status\n\ncurl -X DELETE ${origin}/v1/pods/$POD_ID \\\n${auth}\n\n# the price table, no key needed\ncurl ${origin}/v1/prices`],
     ['MCP', `{ "mcpServers": { "fleet": {\n    "type": "http",\n    "url": "${origin}/mcp",\n    "headers": { "Authorization": "Bearer fleet_...", "X-E2B-Key": "..." }\n} } }`],
   ];
-  const connect = (text) => `<a href="/console?section=providers">${text}</a>`;
-  const key = (text) => `<a href="/console?section=keys">${esc(text)}</a>`;
+  const connect = (text) => `<a href="/providers">${text}</a>`;
+  const key = (text) => `<a href="/keys">${esc(text)}</a>`;
   const working = prices.filter((p) => p.status === 'working');
   const names = new Intl.ListFormat(s === STR.nl ? 'nl' : s === STR.hi ? 'hi' : 'en-GB', { type: 'disjunction' }).format(working.slice(0, 3).map((p) => p.label));
   const steps = [
@@ -130,7 +130,7 @@ function calls(s, origin, prices) {
 const end = (s, origin) => `<section class="end"><div class="wrap"><div><h2>${s.endH2}</h2>
 <div class="cmd"><code>set up ${esc(origin.replace(/^https?:\/\//, ''))}/SKILL.md</code><button type="button" data-flisk-event="agent_line_copied" data-copy="set up ${esc(origin)}/SKILL.md">${s.copy}</button></div>
 <p>${s.heroNote}</p>
-<div class="acts"><a class="b inv" href="/console?section=try">${s.ctaTry}</a><a class="b" href="/docs">${s.ctaDocs}</a></div></div>
+<div class="acts"><a class="b inv" href="/try">${s.ctaTry}</a><a class="b" href="/docs">${s.ctaDocs}</a></div></div>
 <span class="badge" aria-hidden="true"><img src="/icon.svg" width="118" height="118" alt=""></span></div></section>
 <section id="sponsor"><div class="wrap sponsor"><p>${s.sponsor}</p><a class="b" href="https://github.com/sponsors/flisk-sh">${s.sponsorCta}</a></div></section>`;
 

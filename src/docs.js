@@ -198,7 +198,7 @@ curl -s -X POST ${origin}/v1/link -H 'content-type: application/json' -d '{"name
    - Every 10 seconds, or less often when the user is away: \`POST ${origin}/v1/link/token\` with \`{"device_code":"..."}\`, until you get \`grant_token\`. Write it to a file with mode 0600 and do not print it. Check that \`approved_by\` is your user before you upload anything.
    - \`POST ${origin}/v1/agent-keys\` with the grant token as the Bearer token returns a key for one hour. Use that as FLEET_KEY. Make a new one when it ends; nobody has to approve again until the grant ends.
    - \`GET ${origin}/v1/grant\` says what is left of the budget. Only the user can raise it, with a new link.
-2. Ask the user to connect at least one provider (${WORKING} work today; the others are marked untested or blocked) on ${origin}/console?section=providers. Then only the fleet key is needed. Without a connection, send the provider key in its header. To try first without any, send \`X-Demo-Key: demo\`.
+2. Ask the user to connect at least one provider (${WORKING} work today; the others are marked untested or blocked) on ${origin}/providers. Then only the fleet key is needed. Without a connection, send the provider key in its header. To try first without any, send \`X-Demo-Key: demo\`.
 3. Or add fleet as an MCP server: url ${origin}/mcp, the same headers. Tools: pod_create, pod_run, pod_write_file, pod_read_file, pod_list, pod_stop, and provider_add (how to add your provider).
 
 ## Headers
@@ -267,7 +267,7 @@ ${nav}
 <h2>Get started</h2>
 <p>Give your agent one line, and it sets itself up:</p>
 <div class="cmd"><code>set up ${esc(origin)}/SKILL.md</code><button type="button" data-flisk-event="agent_line_copied" data-copy="set up ${esc(origin)}/SKILL.md">Copy</button></div>
-<p>Or by hand: make a fleet key in the <a href="/console?section=keys">Console</a>, get a key from at least one provider, and start a pod. To try with no provider account, send <code>X-Demo-Key: demo</code>.</p>
+<p>Or by hand: make a fleet key in the <a href="/keys">Console</a>, get a key from at least one provider, and start a pod. To try with no provider account, send <code>X-Demo-Key: demo</code>.</p>
 </section>
 <section class="ep" id="headers"><h2>Keys and headers</h2><p>Connect each provider once on the Console's Providers page and fleet keeps the key encrypted, so calls need only the fleet key. Or send a provider key with each call in its header; header keys are never stored. A header key wins over a connected one.</p><div class="scroll"><table><tr><th>Header</th><th>What goes in it</th></tr>${HEADERS.map(([h, t, id, label]) => `<tr><td class="n"><span class="ptag">${id ? logoSvg(id, label, 18) : ''}${esc(h)}</span></td><td>${esc(t)}</td></tr>`).join('')}</table></div></section>
 ${sections}

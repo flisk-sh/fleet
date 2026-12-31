@@ -319,7 +319,7 @@ function finish(res){running=false;clearInterval(timer);clock.firstChild.nodeVal
   result.innerHTML=h;result.hidden=false;go.disabled=false;go.textContent=window.__REPLAY__?'Watch again':'Run again'}
 function fail(msg){running=false;clearInterval(timer);var d=document.createElement('div');d.className='err';
   var p=document.createElement('p');p.textContent=msg;d.appendChild(p);
-  if(/connect/i.test(msg)){var a=document.createElement('a');a.className='b inv';a.href='/console?section=providers';a.textContent='Connect a provider';d.appendChild(a);var w=document.createElement('a');w.className='b';w.href='/demo';w.style.marginLeft='10px';w.textContent='Watch a recorded run';d.appendChild(w)}
+  if(/connect/i.test(msg)){var a=document.createElement('a');a.className='b inv';a.href='/providers';a.textContent='Connect a provider';d.appendChild(a);var w=document.createElement('a');w.className='b';w.href='/demo';w.style.marginLeft='10px';w.textContent='Watch a recorded run';d.appendChild(w)}
   result.innerHTML='';result.appendChild(d);result.hidden=false;go.disabled=false;
   Object.keys(rows).forEach(function(id){var r=rows[id];if(!/pass|fail/.test(r.chip.className))chip(r,'','Not run')})}
 function replay(rec){
